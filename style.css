@@ -308,3 +308,14 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 .view-panel input[type=range] { flex: 1; accent-color: var(--sheet); }
 .view-panel output { width: 42px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); font-size: 13px; }
 .view-panel .sbtn { width: 100%; padding: 8px 12px; }
+
+/* 아래쪽 작은 알림 */
+.toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1001; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100% - 24px)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; background: var(--tip-bg); color: var(--tip-fg); border-radius: 10px; padding: 10px 12px 10px 14px; font-size: 14px; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .45); animation: toast-in .2s ease-out; }
+.toast span { flex: 1; }
+.toast button { border: 0; border-radius: 6px; padding: 5px 10px; font-size: 13px; background: rgba(127, 127, 127, .25); color: inherit; }
+.toast .x { background: none; padding: 4px 6px; opacity: .7; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+.q-row.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { 0%, 30% { background: var(--soft-warn); } 100% { background: transparent; } }

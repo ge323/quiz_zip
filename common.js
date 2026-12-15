@@ -77,7 +77,7 @@ const QZ = (() => {
       const chips = others.map((c) => `<span class="chip ${c.ok ? 'o' : 'x'} ${opts.judge ? 'judge' : ''}"
           ${opts.judge ? `data-no="${r.no}" data-name="${esc(c.name)}" data-ok="${c.ok}" title="눌러서 판정 바꾸기"` : ''}>
           <i>${c.ok ? 'O' : 'X'}</i>${esc(c.name)} ${hand(c.answer)}${c.override ? '<span class="tag">판정 변경</span>' : ''}</span>`).join('');
-      return `<div class="q-row">
+      return `<div class="q-row" data-qno="${r.no}">
         <div class="q-no"><span>${r.no}</span>${myCell ? markSvg(myCell.ok, i, opts.animate) : ''}</div>
         <div class="q-text">
           <div><span class="ql">${esc(r.question)}</span></div>

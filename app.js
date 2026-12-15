@@ -111,6 +111,7 @@
       rooms = s.rooms;
       drawRooms();
       render();
+      notifyAppeals(s);
     } catch (ex) {
       if (ex.hint === 'login') { showLogin('다시 로그인해 주세요.'); return; }
       const say = $('#say'); if (say) say.textContent = ex.message;
@@ -282,6 +283,50 @@
         msg.innerHTML = '<span class="ok-msg">신고를 보냈어요.</span>';
       } catch (ex) { msg.innerHTML = `<span class="err">${esc(ex.message)}</span>`; }
     };
+  }
+
+  // ---------- 아래쪽 작은 알림 ----------
+  const SEEN_KEY = 'qz-seen-appeals';
+  let seen = {};
+  try { seen = JSON.parse(sessionStorage.getItem(SEEN_KEY) || '{}'); } catch (e) { seen = {}; }
+
+  function toast(text, no) {
+    const box = $('#toasts');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<span>${text}</span>${no ? '<button class="go">보기</button>' : ''}<button class="x" aria-label="알림 닫기">✕</button>`;
+    const close = () => el.remove();
+    el.querySelector('.x').onclick = close;
+    const go = el.querySelector('.go');
+    if (go) go.onclick = () => {
+      const row = document.querySelector(`.q-row[data-qno="${no}"]`);
+      if (row) {
+        row.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+        row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+      }
+      close();
+    };
+    box.appendChild(el);
+    while (box.children.length > 3) box.firstElementChild.remove();
+    setTimeout(close, 8000);
+  }
+
+  // 새 이의 제기와 내 이의 제기 결과를 알림으로
+  function notifyAppeals(s) {
+    if (s.status !== 'result' || !s.appeals) return;
+    s.appeals.forEach((a) => {
+      const k = `${s.track}|${s.round}|${a.id}`;
+      const before = seen[k];
+      if (before === a.status) return;
+      seen[k] = a.status;
+      if (a.name !== me && a.status === 'open' && !before) {
+        toast(`<b>${esc(a.name)}</b>님이 ${a.no}번 문제에 이의 제기를 보냈어요`, a.no);
+      } else if (a.name === me && a.status !== 'open' && before === 'open') {
+        toast(a.status === 'accepted' ? `${a.no}번 내 답이 정답으로 인정됐어요` : `${a.no}번 내 이의 제기는 인정되지 않았어요`, a.no);
+      }
+    });
+    try { sessionStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch (e) { /* 알림 기록 저장 실패는 무시 */ }
   }
 
   // ---------- 기록 ----------
@@ -462,6 +507,9 @@
           <div class="others">${h.cells.map((c) => `<span class="chip ${c.ok ? 'o' : 'x'}"><i>${c.ok ? 'O' : 'X'}</i>${esc(c.name)} ${hand(c.answer)}</span>`).join('')}</div>
         </div></div>`).join('') : '<p class="lead">2명 이상 푼 문제가 아직 없어요.</p>'}</div>`;
   }
+
+  // 밝기를 바꾸면 그래프 색도 다시 그리기
+  document.addEventListener('qz-theme', () => { if (view === 'stats' && stats) drawStats(); });
 
   // ---------- 시작 ----------
   if (token) start(); else showLogin();
