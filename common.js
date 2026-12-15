@@ -1,0 +1,211 @@
+// 공통 도우미 (참가자 화면·관리자 화면 같이 사용)
+const QZ = (() => {
+  const C = window.QZ_CONFIG;
+
+  async function rpc(fn, args = {}, opts = {}) {
+    let r;
+    try {
+      r = await fetch(`${C.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: C.SUPABASE_KEY },
+        body: JSON.stringify(args),
+        keepalive: !!opts.keepalive,
+      });
+    } catch (e) {
+      const err = new Error('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.');
+      err.network = true;
+      throw err;
+    }
+    const text = await r.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!r.ok) {
+      const err = new Error((data && data.message) || '요청을 처리하지 못했어요.');
+      err.hint = data && data.hint;
+      throw err;
+    }
+    return data;
+  }
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const hand = (a) => (a && a.trim() ? `<span class="hand">${esc(a)}</span>` : '<span class="blank">빈칸</span>');
+
+  // ---------- 빨간 펜 표시 ----------
+  const CIRCLE = 'M29 5 C44 5 52 16 50 28 C48 41 34 49 20 45 C8 41 3 28 8 17 C12 9 20 6 33 7';
+  const SLASH = 'M10 46 C21 34 33 21 48 6';
+  const SCORE = 'M64 8 C94 6 116 22 114 46 C112 72 84 86 54 82 C24 78 4 62 7 40 C10 18 34 6 70 9';
+  const markSvg = (ok, i, animate) => `<svg class="marks ${animate ? 'draw' : ''}" style="--i:${i}" viewBox="0 0 56 52" preserveAspectRatio="none" aria-hidden="true"><path d="${ok ? CIRCLE : SLASH}"/></svg>`;
+
+  // 채점된 답안지 한 장 (opts: me, judge(관리자), animate, head(머리 HTML))
+  function sheetResult(res, opts = {}) {
+    const me = opts.me;
+    const mine = res.players.find((p) => p.name === me);
+    const total = res.rows.length;
+    const scoreHtml = mine
+      ? `<div class="score" aria-label="${mine.score}점 / ${total}점"><b>${mine.score}</b><span>/${total}</span>
+           <svg class="${opts.animate ? 'draw' : ''}" style="--i:${total + 1}" viewBox="0 0 120 90" preserveAspectRatio="none" aria-hidden="true">
+           <path d="${SCORE}" style="fill:none;stroke:var(--pen);stroke-width:2.5;stroke-linecap:round"/></svg></div>`
+      : '';
+    const rows = res.rows.map((r, i) => {
+      const myCell = me ? r.cells.find((c) => c.name === me) : null;
+      const others = r.cells.filter((c) => c.name !== me);
+      const chips = others.map((c) => `<span class="chip ${c.ok ? 'o' : 'x'} ${opts.judge ? 'judge' : ''}"
+          ${opts.judge ? `data-no="${r.no}" data-name="${esc(c.name)}" data-ok="${c.ok}" title="눌러서 판정 바꾸기"` : ''}>
+          <i>${c.ok ? 'O' : 'X'}</i>${esc(c.name)} ${hand(c.answer)}${c.override ? '<span class="tag">판정 변경</span>' : ''}</span>`).join('');
+      return `<div class="q-row">
+        <div class="q-no"><span>${r.no}</span>${myCell ? markSvg(myCell.ok, i, opts.animate) : ''}</div>
+        <div class="q-text">
+          <div>${esc(r.question)}</div>
+          <div class="mine-line">
+            ${myCell ? hand(myCell.answer) : ''}
+            <span class="right-answer ${myCell && !myCell.ok ? 'wrong' : ''}">정답 ${esc(r.answer)}</span>
+            ${myCell && myCell.override ? '<span class="chip"><span class="tag">판정 변경</span></span>' : ''}
+          </div>
+          ${chips ? `<div class="others">${chips}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="sheet result">
+      <div class="sheet-head">${opts.head || ''}${scoreHtml}</div>
+      ${rows}
+      ${opts.foot ? `<div class="sheet-foot">${opts.foot}</div>` : ''}
+    </div>`;
+  }
+
+  // ---------- 그래프 ----------
+  const PALETTE = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+
+  let tipEl = null;
+  function tip(html, x, y) {
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; document.body.appendChild(tipEl); }
+    tipEl.innerHTML = html;
+    tipEl.hidden = false;
+    const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let left = x + 14, top = y - h - 10;
+    if (left + w > innerWidth - 8) left = x - w - 14;
+    if (top < 8) top = y + 16;
+    tipEl.style.left = left + 'px';
+    tipEl.style.top = top + 'px';
+  }
+  function untip() { if (tipEl) tipEl.hidden = true; }
+
+  // data-tip 속성이 있는 요소에 마우스를 올리면 툴팁
+  function bindTips(root) {
+    root.addEventListener('pointermove', (e) => {
+      const t = e.target.closest('[data-tip]');
+      if (t && root.contains(t)) tip(t.dataset.tip, e.clientX, e.clientY);
+      else if (!e.target.closest('.chart')) untip();  // 선 그래프는 자체 툴팁
+    });
+    root.addEventListener('pointerleave', untip);
+  }
+
+  // 가로 막대 목록: items = [{label, value(0~1), val, sub, tip, me, key, sel}]
+  function bars(items, opts = {}) {
+    return `<div class="bars ${opts.clickable ? 'clickable' : ''}">${items.map((it) => `
+      <div class="who ${it.me ? 'me-row' : ''}">${esc(it.label)}</div>
+      <div class="track-bar ${it.sel ? 'sel' : ''}" ${it.key != null ? `data-key="${esc(it.key)}"` : ''} data-tip="${esc(it.tip || '')}">
+        <span style="width:${Math.max(0, Math.min(1, it.value)) * 100}%"></span></div>
+      <div class="val">${it.val}${it.sub ? `<small>${it.sub}</small>` : ''}</div>`).join('')}</div>`;
+  }
+
+  // 방 색으로 0~1 값을 칠하기 (연한 색 → 진한 색)
+  function heatColor(v, track) {
+    const from = track === 'music' ? [235, 239, 252] : [252, 235, 241];
+    const to = track === 'music' ? [53, 84, 199] : [200, 50, 107];
+    const c = from.map((f, i) => Math.round(f + (to[i] - f) * v));
+    return { bg: `rgb(${c.join(',')})`, fg: v > 0.55 ? '#fff' : '#23252b' };
+  }
+
+  // 선 그래프: rounds = [{round, scores:{이름:점수}}], names, maxY
+  function lineChart(el, rounds, names, opts = {}) {
+    const colors = {};
+    names.forEach((n, i) => { colors[n] = PALETTE[i % PALETTE.length]; });
+    const off = new Set(opts.off || []);
+    const W = 760, H = 300, L = 34, R = names.length <= 4 ? 70 : 16, T = 14, B = 30;
+    const maxY = opts.maxY || 10;
+    const xs = rounds.map((r) => r.round);
+    const x = (i) => L + (rounds.length <= 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (rounds.length - 1));
+    const y = (v) => T + (H - T - B) * (1 - v / maxY);
+
+    function render() {
+      const shown = names.filter((n) => !off.has(n));
+      const step = Math.max(1, Math.ceil(rounds.length / 12));
+      const grid = [0, maxY / 2, maxY].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`).join('');
+      const yl = [0, maxY / 2, maxY].map((v) => `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+      const xl = rounds.map((r, i) => (i % step === 0 || i === rounds.length - 1)
+        ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${r.round}</text>` : '').join('');
+      const series = shown.map((n) => {
+        let d = '', pen = false;
+        const dots = [];
+        rounds.forEach((r, i) => {
+          const v = r.scores[n];
+          if (v == null) { pen = false; return; }
+          d += `${pen ? 'L' : 'M'}${x(i)} ${y(v)} `;
+          pen = true;
+          if (rounds.length <= 30) dots.push(`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${colors[n]}"/>`);
+        });
+        return `<g class="series"><path d="${d}" stroke="${colors[n]}"/>${dots.join('')}</g>`;
+      }).join('');
+      // 4명 이하면 선 끝에 이름 직접 표시
+      let ends = '';
+      if (shown.length <= 4) {
+        const placed = [];
+        shown.forEach((n) => {
+          for (let i = rounds.length - 1; i >= 0; i--) {
+            const v = rounds[i].scores[n];
+            if (v == null) continue;
+            let yy = y(v) + 4;
+            while (placed.some((p) => Math.abs(p - yy) < 14)) yy += 14;
+            placed.push(yy);
+            ends += `<text class="endlabel" x="${x(rounds.length - 1) + 10}" y="${yy}">${esc(n)}</text>`;
+            break;
+          }
+        });
+      }
+      el.innerHTML = `
+        <div class="legend">${names.map((n) => `<button data-n="${esc(n)}" class="${off.has(n) ? 'off' : ''}" aria-pressed="${!off.has(n)}"><i style="background:${colors[n]}"></i>${esc(n)}</button>`).join('')}</div>
+        <div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="회차별 점수 선 그래프">
+          <g class="grid">${grid}</g><g class="axis">${yl}${xl}</g>
+          ${series}<g class="ends">${ends}</g>
+          <line class="cross" y1="${T}" y2="${H - B}" x1="-10" x2="-10"/>
+          <rect class="hit" x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" style="cursor:pointer"/>
+        </svg></div>`;
+      const svg = el.querySelector('svg');
+      const cross = el.querySelector('.cross');
+      const hit = el.querySelector('.hit');
+      const idxAt = (e) => {
+        const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+        const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+        let best = 0, bd = Infinity;
+        rounds.forEach((r, i) => { const d = Math.abs(x(i) - p.x); if (d < bd) { bd = d; best = i; } });
+        return best;
+      };
+      hit.addEventListener('pointermove', (e) => {
+        const i = idxAt(e);
+        cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i));
+        const r = rounds[i];
+        const lines = shown.filter((n) => r.scores[n] != null)
+          .sort((a, b) => r.scores[b] - r.scores[a])
+          .map((n) => `<div><i style="background:${colors[n]}"></i>${esc(n)} ${r.scores[n]}점</div>`).join('');
+        tip(`<b>${r.round}회차</b>${lines || '<div>참여한 사람 없음</div>'}<div style="opacity:.7">눌러서 답안지 보기</div>`, e.clientX, e.clientY);
+      });
+      hit.addEventListener('pointerleave', () => { cross.setAttribute('x1', -10); cross.setAttribute('x2', -10); untip(); });
+      hit.addEventListener('click', (e) => opts.onPick && opts.onPick(rounds[idxAt(e)].round));
+      el.querySelector('.legend').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-n]');
+        if (!b) return;
+        const n = b.dataset.n;
+        if (off.has(n)) off.delete(n); else off.add(n);
+        render();
+      });
+    }
+    render();
+  }
+
+  const fmtTime = (iso) => new Date(iso).toLocaleString('ko-KR', {
+    month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  });
+
+  return { rpc, esc, $, hand, sheetResult, bars, heatColor, lineChart, bindTips, tip, untip, fmtTime, PALETTE, C };
+})();

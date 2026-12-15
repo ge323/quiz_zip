@@ -1,0 +1,446 @@
+(() => {
+  const { rpc, esc, $, hand, sheetResult, bars, heatColor, lineChart, bindTips, C } = QZ;
+  const CAT_ORDER = {
+    general: ['한국사', '세계사·문화', '과학', '생물·건강', '세계 지리', '한국 문화·지리',
+      '우주·지구', '약어·IT', '우리말·음식', '숫자·스포츠', '연도'],
+    music: ['아이돌 그룹', 'K-pop 노래', '가요 역사', '음악 상식', '클래식', '팝'],
+  };
+
+  let token = localStorage.getItem('qz-token');
+  let me = localStorage.getItem('qz-name') || '';
+  let track = localStorage.getItem('qz-room') || 'general';
+  let view = 'room';
+  let rooms = [];
+  let state = null;
+  let viewKey = '';
+  let timer = null;
+  let busy = false;
+
+  if (C.TITLE) { $('#wordmark').textContent = C.TITLE; document.title = C.TITLE; }
+
+  // ---------- 로그인 ----------
+  function showLogin(msg = '') {
+    clearTimeout(timer);
+    ['#room', '#stats'].forEach((s) => { $(s).hidden = true; });
+    $('#rooms').hidden = true;
+    $('#login').hidden = false;
+    $('#me').innerHTML = '';
+    $('#name').value = me;
+    $('#login-err').textContent = msg;
+    ($('#name').value ? $('#pin') : $('#name')).focus();
+  }
+
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('#login-err').textContent = '';
+    try {
+      const r = await rpc('qz_join', { p_name: $('#name').value, p_pin: $('#pin').value });
+      if (!r.ok) { $('#login-err').textContent = r.error; return; }
+      token = r.token; me = r.name;
+      localStorage.setItem('qz-token', token);
+      localStorage.setItem('qz-name', me);
+      $('#pin').value = '';
+      start();
+    } catch (ex) { $('#login-err').textContent = ex.message; }
+  });
+
+  function start() {
+    $('#login').hidden = true;
+    $('#rooms').hidden = false;
+    $('#me').innerHTML = `${esc(me)} <button class="link" id="logout">로그아웃</button>`;
+    $('#logout').onclick = () => {
+      leave();
+      localStorage.removeItem('qz-token');
+      token = null;
+      showLogin();
+    };
+    go(view, track);
+  }
+
+  // ---------- 방 이동 ----------
+  function leave() {
+    if (view === 'room' && token) rpc('qz_leave', { p_token: token, p_track: track }, { keepalive: true }).catch(() => {});
+  }
+  addEventListener('pagehide', leave);
+
+  function go(nextView, nextTrack) {
+    if (view === 'room' && (nextView !== 'room' || (nextTrack && nextTrack !== track))) leave();
+    view = nextView;
+    if (nextTrack) track = nextTrack;
+    localStorage.setItem('qz-room', track);
+    document.body.dataset.track = track;
+    $('#room').hidden = view !== 'room';
+    $('#stats').hidden = view !== 'stats';
+    drawRooms();
+    clearTimeout(timer);
+    if (view === 'room') {
+      viewKey = ''; state = null;
+      $('#sheet-area').innerHTML = ''; $('#people').innerHTML = '';
+      poll();
+    } else loadStats();
+  }
+
+  function roomLabel(r) {
+    const s = { idle: '시작 전', answering: `${r.round}회차 푸는 중`, result: `${r.round}회차 채점`, finished: '모두 풀었어요' }[r.status];
+    return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${s}`;
+  }
+
+  function drawRooms() {
+    const list = rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }];
+    $('#rooms').innerHTML = list.map((r) => `
+      <button class="room ${view === 'room' && r.track === track ? 'on' : ''}" data-track="${r.track}">
+        <b>${esc(r.name)}</b><small>${r.status ? roomLabel(r) : '&nbsp;'}</small></button>`).join('') +
+      `<button class="room ${view === 'stats' ? 'on' : ''}" data-track="stats"><b>기록</b><small>점수와 그래프</small></button>`;
+  }
+  $('#rooms').addEventListener('click', (e) => {
+    const b = e.target.closest('.room');
+    if (!b) return;
+    if (b.dataset.track === 'stats') go('stats');
+    else go('room', b.dataset.track);
+  });
+
+  // ---------- 방: 3초마다 상태 받기 ----------
+  async function poll() {
+    clearTimeout(timer);
+    const myTrack = track;
+    try {
+      const s = await rpc('qz_state', { p_token: token, p_track: myTrack });
+      if (view !== 'room' || track !== myTrack) return;
+      state = s;
+      rooms = s.rooms;
+      drawRooms();
+      render();
+    } catch (ex) {
+      if (ex.hint === 'login') { showLogin('다시 로그인해 주세요.'); return; }
+      const say = $('#say'); if (say) say.textContent = ex.message;
+    }
+    if (view === 'room') timer = setTimeout(poll, document.hidden ? 10000 : 3000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token && view === 'room') poll(); });
+
+  const roomName = () => (rooms.find((r) => r.track === track) || {}).name || '';
+
+  function head(extra = '') {
+    const s = state;
+    return `<h1 class="subject">${esc(roomName())} 영역</h1>
+      <div class="round-no">${s.round ? `제 ${s.round} 회` : ''}</div>
+      <div class="fields"><span>성명<b>${esc(me)}</b></span><span id="count"></span>${extra}</div>`;
+  }
+
+  function counts() {
+    const ps = state.players;
+    return {
+      sub: ps.filter((p) => p.state === '제출 완료').length,
+      all: ps.filter((p) => p.state === '제출 완료' || p.state === '작성 중').length,
+      on: ps.filter((p) => !['접속 끊김', '제외'].includes(p.state)).length,
+      ready: ps.filter((p) => p.state === '다음 회차 대기').length,
+    };
+  }
+
+  function render() {
+    const s = state;
+    $('#people').innerHTML = s.players.map((p) => `<span class="person" data-s="${esc(p.state)}">
+      <span class="dot"></span>${esc(p.name)}${p.name === me ? ' (나)' : ''} <small>${esc(p.state)}</small></span>`).join('');
+
+    const key = [s.track, s.status, s.round, s.submitted, s.excluded, s.ready].join('|');
+    if (key !== viewKey) {
+      const before = viewKey;
+      viewKey = key;
+      const area = $('#sheet-area');
+      if (s.status === 'idle') area.innerHTML = empty('아직 시작 전이에요', '관리자가 회차를 시작하면 여기에 문제가 나와요.');
+      else if (s.status === 'finished') area.innerHTML = empty('준비된 회차를 모두 풀었어요', '기록 탭에서 지금까지의 점수를 볼 수 있어요.');
+      else if (s.status === 'answering' && s.excluded) area.innerHTML = empty('이번 회차는 쉬어 가요', '관리자가 이번 회차에서 제외했어요. 다음 회차부터 함께해요.');
+      else if (s.status === 'answering' && !s.submitted) drawWriting();
+      else if (s.status === 'answering') drawSubmitted();
+      else if (s.status === 'result') drawResult(!before.includes('|result|'));
+    }
+    const c = counts();
+    const count = $('#count');
+    if (count) count.innerHTML = s.status === 'answering' ? `제출<b>${c.sub} / ${c.all}명</b>` : '';
+    const say = $('#say');
+    if (say && s.status === 'answering' && s.submitted) say.textContent = `제출했어요. 다른 사람을 기다리는 중이에요. (${c.sub}/${c.all}명 제출)`;
+    if (say && s.status === 'result') {
+      say.textContent = s.ready
+        ? `다음 회차를 기다리는 중이에요. (${c.ready}/${c.on}명) 모두 누르면 넘어가요.`
+        : `확인했으면 '다음 회차'를 눌러 주세요. (${c.ready}/${c.on}명)`;
+    }
+  }
+
+  const empty = (t, d) => `<div class="sheet"><div class="empty"><h2>${t}</h2><p>${d}</p></div></div>`;
+
+  // 답안 작성 (새로고침해도 쓰던 답이 남도록 임시 저장)
+  function drawWriting() {
+    const s = state;
+    const dkey = `qz-draft-${s.track}-${s.round}`;
+    let draft = {};
+    try { draft = JSON.parse(localStorage.getItem(dkey) || '{}'); } catch (e) { draft = {}; }
+    $('#sheet-area').innerHTML = `<div class="sheet">
+      <div class="sheet-head">${head()}</div>
+      ${s.questions.map((q) => `<div class="q-row">
+        <div class="q-no">${q.no}</div>
+        <div class="q-text"><label for="a${q.no}">${esc(q.question)}</label></div>
+        <div class="q-ans"><input id="a${q.no}" data-no="${q.no}" maxlength="100" autocomplete="off" value="${esc(draft[q.no] || '')}"></div>
+      </div>`).join('')}
+      <div class="sheet-foot"><button class="btn" id="submit">답안 제출</button><p class="say" id="say">제출하면 고칠 수 없어요.</p></div>
+    </div>`;
+    const inputs = [...document.querySelectorAll('.q-ans input')];
+    const btn = $('#submit');
+    let confirmBlank = false;
+    const resetBtn = () => { confirmBlank = false; btn.textContent = '답안 제출'; };
+    inputs.forEach((inp, i) => {
+      inp.addEventListener('input', () => {
+        draft[inp.dataset.no] = inp.value;
+        localStorage.setItem(dkey, JSON.stringify(draft));
+        resetBtn();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); (inputs[i + 1] || btn).focus(); }
+      });
+    });
+    btn.onclick = async () => {
+      const answers = {};
+      inputs.forEach((x) => { answers[x.dataset.no] = x.value.trim(); });
+      const blanks = inputs.filter((x) => !x.value.trim()).length;
+      if (blanks && !confirmBlank) { confirmBlank = true; btn.textContent = `빈칸 ${blanks}개, 그래도 제출`; return; }
+      if (busy) return;
+      busy = true; btn.disabled = true;
+      try {
+        await rpc('qz_submit', { p_token: token, p_track: s.track, p_round: s.round, p_answers: answers });
+        localStorage.removeItem(dkey);
+        await poll();
+      } catch (ex) { $('#say').textContent = ex.message; btn.disabled = false; }
+      finally { busy = false; }
+    };
+    (inputs.find((x) => !x.value) || inputs[0])?.focus();
+  }
+
+  function drawSubmitted() {
+    const s = state;
+    $('#sheet-area').innerHTML = `<div class="sheet">
+      <div class="sheet-head">${head()}</div>
+      ${(s.mine || []).map((q) => `<div class="q-row">
+        <div class="q-no">${q.no}</div><div class="q-text">${esc(q.question)}</div>
+        <div class="q-ans">${hand(q.answer)}</div></div>`).join('')}
+      <div class="sheet-foot"><p class="say" id="say"></p></div>
+    </div>`;
+  }
+
+  function drawResult(animate) {
+    const s = state;
+    const res = s.result;
+    const submitted = res.players.some((p) => p.name === me);
+    const board = res.players.length > 1 ? `<div class="panel" style="margin-top:14px">
+        <h2>이번 회차 점수</h2>
+        ${bars(res.players.map((p) => ({ label: p.name, value: p.score / res.rows.length, val: `${p.score}점`, me: p.name === me, tip: `${esc(p.name)}: ${res.rows.length}문제 중 ${p.score}개` })))}
+      </div>` : '';
+    $('#sheet-area').innerHTML = sheetResult(res, {
+      me, animate,
+      head: head(submitted ? '' : '<span>이번 회차는 제출하지 않았어요</span>'),
+      foot: `<button class="btn" id="ready" ${s.ready ? 'disabled' : ''}>${s.ready ? '기다리는 중' : '다음 회차'}</button>
+        <p class="say" id="say"></p>
+        <div class="report">
+          <select id="rep-no" aria-label="신고할 문제">${res.rows.map((r) => `<option value="${r.no}">${r.no}번</option>`).join('')}</select>
+          <input id="rep-reason" maxlength="200" aria-label="신고 사유" placeholder="문제 신고 사유 (예: 영어로 썼는데 오답이에요)">
+          <button class="sbtn" id="rep-send">신고</button>
+          <span id="rep-msg"></span>
+        </div>`,
+    }) + board;
+    const boardEl = $('#sheet-area .panel');
+    if (boardEl) bindTips(boardEl);
+    $('#ready').onclick = async () => {
+      $('#ready').disabled = true;
+      try { await rpc('qz_ready', { p_token: token, p_track: s.track }); await poll(); }
+      catch (ex) { $('#ready').disabled = false; $('#say').textContent = ex.message; }
+    };
+    $('#rep-send').onclick = async () => {
+      const msg = $('#rep-msg');
+      try {
+        await rpc('qz_report', { p_token: token, p_track: s.track, p_round: s.round, p_no: +$('#rep-no').value, p_reason: $('#rep-reason').value });
+        $('#rep-reason').value = '';
+        msg.innerHTML = '<span class="ok-msg">신고를 보냈어요.</span>';
+      } catch (ex) { msg.innerHTML = `<span class="err">${esc(ex.message)}</span>`; }
+    };
+  }
+
+  // ---------- 기록 ----------
+  let statTrack = null;
+  let statTab = 'overall';
+  let stats = null;
+  let wrongName = null;
+  let wrongCat = '';
+  const lineOff = [];
+
+  function drawStatRooms() {
+    const list = rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }];
+    $('#stat-room').innerHTML = list.map((r) => `<button data-t="${r.track}" class="${r.track === statTrack ? 'on' : ''}">${esc(r.name)}</button>`).join('');
+  }
+  $('#stat-room').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-t]');
+    if (!b) return;
+    statTrack = b.dataset.t; wrongCat = ''; lineOff.length = 0;
+    loadStats();
+  });
+  $('#stat-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-st]');
+    if (!b) return;
+    statTab = b.dataset.st;
+    document.querySelectorAll('#stat-tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    drawStats();
+  });
+  $('#period').addEventListener('change', loadStats);
+
+  async function loadStats() {
+    if (!statTrack) statTrack = track;
+    document.body.dataset.track = statTrack;
+    drawStatRooms();
+    $('#stats-area').innerHTML = '<div class="panel"><p class="lead">불러오는 중이에요.</p></div>';
+    try {
+      stats = await rpc('qz_stats', { p_token: token, p_track: statTrack, p_period: $('#period').value });
+      drawStats();
+    } catch (ex) {
+      if (ex.hint === 'login') return showLogin('다시 로그인해 주세요.');
+      $('#stats-area').innerHTML = `<div class="panel"><p class="err">${esc(ex.message)}</p></div>`;
+    }
+  }
+
+  const pct = (c, t) => (t ? `${(c * 100 / t).toFixed(1)}%` : '-');
+  const ranked = () => stats.overall.map((o) => o.name);
+  const byName = () => [...ranked()].sort((a, b) => a.localeCompare(b, 'ko'));  // 색은 이름 순서로 고정
+  const cats = () => {
+    const have = new Set(stats.categories);
+    const order = CAT_ORDER[statTrack] || [];
+    return [...order.filter((c) => have.has(c)), ...stats.categories.filter((c) => !order.includes(c))];
+  };
+
+  let tipsBound = false;
+  function drawStats() {
+    if (!stats) return;
+    const area = $('#stats-area');
+    if (!tipsBound) { bindTips(area); tipsBound = true; }
+    if (!stats.overall.length) {
+      area.innerHTML = '<div class="panel"><h2>아직 채점된 회차가 없어요</h2><p class="lead">이 방에서 회차를 하나 끝내면 여기에 그래프가 생겨요.</p></div>';
+      return;
+    }
+    ({ overall: drawOverall, cats: drawCats, rounds: drawRounds, wrong: drawWrong, hard: drawHard })[statTab](area);
+  }
+
+  function drawOverall(area) {
+    const o = stats.overall;
+    const top = o[0];
+    const most = [...o].sort((a, b) => b.firsts - a.firsts)[0];
+    const maxRounds = Math.max(...o.map((x) => x.rounds));
+    area.innerHTML = `<div class="panel">
+      <h2>정답률 순위</h2><p class="lead">맞힌 문항 수를 푼 문항 수로 나눈 값이에요. 관리자가 바꾼 판정도 반영돼요.</p>
+      ${bars(o.map((p) => ({
+        label: p.name, value: p.rate / 100, val: `${p.rate.toFixed(1)}%`, sub: `${p.correct}/${p.total}`, me: p.name === me,
+        tip: `${esc(p.name)}<br>참여 ${p.rounds}회차, 최고 ${p.best}점, 회차 1위 ${p.firsts}번`,
+      })))}
+      <div class="kpis">
+        <div class="kpi"><small>정답률 1위</small><b>${esc(top.name)}</b> ${top.rate.toFixed(1)}%</div>
+        <div class="kpi"><small>회차 1위를 가장 많이 한 사람</small><b>${esc(most.name)}</b> ${most.firsts}번</div>
+        <div class="kpi"><small>채점된 회차</small><b>${stats.rounds.length}</b>회차</div>
+      </div></div>
+      <div class="panel"><h2>참여 회차와 1위 횟수</h2><p class="lead">회차 1위는 공동 1위를 포함해요.</p>
+      ${bars([...o].sort((a, b) => b.rounds - a.rounds).map((p) => ({
+        label: p.name, value: p.rounds / maxRounds, val: `${p.rounds}회차`, sub: `1위 ${p.firsts}번`, me: p.name === me,
+        tip: `${esc(p.name)}: ${p.rounds}회차 참여, 그중 ${p.firsts}번 1위`,
+      })))}</div>`;
+  }
+
+  function drawCats(area) {
+    const ns = ranked();
+    const rows = cats().map((cat) => {
+      const cells = ns.map((n) => stats.cats.find((x) => x.name === n && x.category === cat));
+      return `<tr><th scope="row">${esc(cat)}</th>${cells.map((c, i) => {
+        if (!c) return '<td class="none">-</td>';
+        const v = c.correct / c.total;
+        const col = heatColor(v, statTrack);
+        return `<td style="background:${col.bg};color:${col.fg}" data-tip="${esc(`${esc(ns[i])}, ${esc(cat)}<br>${c.total}문제 중 ${c.correct}개 (${pct(c.correct, c.total)})`)}">${Math.round(v * 100)}</td>`;
+      }).join('')}</tr>`;
+    }).join('');
+    area.innerHTML = `<div class="panel">
+      <h2>분야별 정답률</h2><p class="lead">칸이 진할수록 잘 맞힌 분야예요. 숫자는 정답률(%)이고, 칸에 마우스를 올리면 문제 수가 보여요.</p>
+      <div style="overflow-x:auto"><table class="heat">
+        <thead><tr><th></th>${ns.map((n) => `<th scope="col">${esc(n)}</th>`).join('')}</tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      <div class="heat-legend">0%<i></i>100%</div></div>`;
+  }
+
+  function drawRounds(area) {
+    const ns = byName();
+    area.innerHTML = `<div class="panel">
+      <h2>회차별 점수</h2><p class="lead">이름을 눌러 선을 켜고 끌 수 있어요. 그래프에서 회차를 누르면 그 회차 답안지가 아래에 나와요.</p>
+      <div id="line"></div>
+      <button class="sbtn table-toggle" id="as-table">표로 보기</button>
+      <div id="round-table" hidden></div>
+      <div class="detail-slot" id="detail"></div></div>`;
+    const pick = async (round) => {
+      const d = $('#detail');
+      d.innerHTML = '<p class="lead">불러오는 중이에요.</p>';
+      try {
+        const res = await rpc('qz_round_detail', { p_token: token, p_track: statTrack, p_round: round });
+        d.innerHTML = sheetResult(res, { me, head: `<h1 class="subject">${round}회차 답안지</h1>` });
+        d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      } catch (ex) { d.innerHTML = `<p class="err">${esc(ex.message)}</p>`; }
+    };
+    lineChart($('#line'), stats.rounds, ns, { maxY: 10, off: lineOff, onPick: pick });
+    $('#as-table').onclick = () => {
+      const t = $('#round-table');
+      t.hidden = !t.hidden;
+      $('#as-table').textContent = t.hidden ? '표로 보기' : '표 닫기';
+      t.innerHTML = `<div style="overflow-x:auto"><table class="plain"><thead><tr><th>회차</th>${ns.map((n) => `<th>${esc(n)}</th>`).join('')}</tr></thead>
+        <tbody>${[...stats.rounds].reverse().map((r) => `<tr><td><button class="link" data-r="${r.round}">${r.round}회차</button></td>${ns.map((n) => `<td>${r.scores[n] ?? '-'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      t.onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) pick(+b.dataset.r); };
+    };
+  }
+
+  async function drawWrong(area) {
+    const ns = ranked();
+    if (!wrongName || !ns.includes(wrongName)) wrongName = ns.includes(me) ? me : ns[0];
+    area.innerHTML = `<div class="panel">
+      <div class="filters"><label>이름 <select id="w-name">${ns.map((n) => `<option ${n === wrongName ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
+      <h2>분야별 틀린 문제</h2><p class="lead">막대를 누르면 그 분야만 모아 봐요.</p>
+      <div id="w-bars"><p class="lead">불러오는 중이에요.</p></div>
+      <div class="notes" id="w-list"></div></div>`;
+    $('#w-name').onchange = (e) => { wrongName = e.target.value; wrongCat = ''; drawWrong(area); };
+    try {
+      const all = await rpc('qz_wrong', { p_token: token, p_track: statTrack, p_name: wrongName, p_category: '', p_period: $('#period').value });
+      if (statTab !== 'wrong') return;
+      const by = {};
+      all.forEach((w) => { by[w.category] = (by[w.category] || 0) + 1; });
+      const mx = Math.max(1, ...Object.values(by));
+      const list = cats().filter((c) => by[c]);
+      $('#w-bars').innerHTML = list.length ? bars(list.map((c) => ({
+        label: c, value: by[c] / mx, val: `${by[c]}개`, key: c, sel: c === wrongCat, tip: wrongCat === c ? '눌러서 전체 보기' : '눌러서 이 분야만 보기',
+      })), { clickable: true }) : '<p class="lead">틀린 문제가 없어요.</p>';
+      $('#w-bars').onclick = (e) => {
+        const b = e.target.closest('[data-key]');
+        if (!b) return;
+        wrongCat = wrongCat === b.dataset.key ? '' : b.dataset.key;
+        drawWrong(area);
+      };
+      const shown = all.filter((w) => !wrongCat || w.category === wrongCat);
+      $('#w-list').innerHTML = `<p class="lead">${wrongCat ? `${esc(wrongCat)}에서 ` : ''}틀린 문제 ${shown.length}개, 최근 회차부터</p>` +
+        shown.map((w) => `<div class="note-row">
+          <div class="where"><b>${w.round}회차 ${w.no}번</b>${esc(w.category)}</div>
+          <div><div>${esc(w.question)}</div>
+            <div class="qa">${hand(w.mine)}<span class="ans">정답 ${esc(w.answer)}</span></div></div>
+        </div>`).join('');
+    } catch (ex) { $('#w-bars').innerHTML = `<p class="err">${esc(ex.message)}</p>`; }
+  }
+
+  function drawHard(area) {
+    area.innerHTML = `<div class="panel">
+      <h2>어려운 문제</h2><p class="lead">2명 이상 푼 문제 중 맞힌 비율이 낮은 순서예요.</p>
+      ${stats.hard.length ? stats.hard.map((h) => `<div class="note-row">
+        <div class="where"><b>${h.round}회차 ${h.no}번</b>${esc(h.category)}</div>
+        <div><div>${esc(h.question)}</div>
+          <div class="qa"><span class="ans">정답 ${esc(h.answer)}</span>
+            <span class="mini" data-tip="${h.total}명 중 ${h.correct}명이 맞혔어요"><span><i style="width:${h.correct / h.total * 100}%"></i></span>${h.correct}/${h.total}명</span></div>
+          <div class="others">${h.cells.map((c) => `<span class="chip ${c.ok ? 'o' : 'x'}"><i>${c.ok ? 'O' : 'X'}</i>${esc(c.name)} ${hand(c.answer)}</span>`).join('')}</div>
+        </div></div>`).join('') : '<p class="lead">2명 이상 푼 문제가 아직 없어요.</p>'}</div>`;
+  }
+
+  // ---------- 시작 ----------
+  if (token) start(); else showLogin();
+})();

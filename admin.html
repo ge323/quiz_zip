@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>퀴즈 대결 관리자</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body data-track="general" class="admin">
+  <header class="top">
+    <div class="mark-word"><span id="wordmark">퀴즈 대결</span> 관리자</div>
+    <nav class="rooms" id="rooms" hidden></nav>
+    <div class="me" id="me"></div>
+  </header>
+
+  <main id="login" class="login" hidden>
+    <div class="sheet">
+      <div class="sheet-head"><h1 class="subject">관리자</h1></div>
+      <form id="login-form">
+        <label for="key">관리자 비밀번호</label>
+        <input id="key" type="password" autocomplete="current-password" required>
+        <button class="btn" type="submit">들어가기</button>
+        <p class="err" id="login-err" role="alert"></p>
+      </form>
+    </div>
+  </main>
+
+  <main id="main" class="page" hidden>
+    <section class="panel">
+      <h2>참가자 주소</h2>
+      <div class="row"><a class="url" id="play-url" target="_blank" rel="noopener"></a><button class="sbtn" id="copy-url">주소 복사</button></div>
+      <p class="lead" style="margin:6px 0 0">참가자는 이름과 PIN 4자리로 들어와요. 두 방은 따로 진행돼요.</p>
+    </section>
+
+    <section class="panel">
+      <h2 id="room-title">진행</h2>
+      <div class="row">
+        <select id="round-select" class="field-inline" aria-label="회차"></select>
+        <button class="sbtn" id="start-round">이 회차 시작</button>
+        <span id="round-status" class="lead" style="margin:0"></span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="sbtn" id="reveal">지금 채점하기</button>
+        <button class="sbtn" id="next">다음 회차 시작</button>
+      </div>
+      <p class="lead" style="margin:10px 0 0">'지금 채점하기'는 작성 중인 사람을 기다리지 않아요. 제출하지 않은 사람은 그 회차 기록에 들어가지 않아요. 모두 '다음 회차'를 누르면 아직 안 푼 다음 회차로 자동으로 넘어가요.</p>
+    </section>
+
+    <section class="panel">
+      <h2>이 방의 참가자</h2>
+      <table class="plain"><thead><tr><th>이름</th><th>IP</th><th>상태</th><th></th></tr></thead><tbody id="players"></tbody></table>
+    </section>
+
+    <section id="result-box" hidden>
+      <div id="result"></div>
+      <p class="people-note">이름이 붙은 답을 누르면 그 사람 답 하나만 정답과 오답이 바뀌어요. 같은 표기를 모두에게 정답으로 하려면 아래 신고 목록이나 SQL로 인정 답을 추가하세요.</p>
+    </section>
+
+    <section class="panel">
+      <h2>신고된 문제 <span id="report-count" class="lead"></span></h2>
+      <div id="reports"></div>
+      <p class="lead" style="margin:10px 0 0">'인정 답 추가'를 하면 그 문제를 푼 모든 사람이 다시 채점돼요. 처리한 신고는 '처리 완료'로 목록에서 빼요.</p>
+    </section>
+    <p class="err" id="admin-err" role="alert"></p>
+  </main>
+
+  <script src="config.js?v=2"></script>
+  <script src="common.js?v=2"></script>
+  <script src="admin.js?v=2"></script>
+</body>
+</html>

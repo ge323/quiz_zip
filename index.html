@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>퀴즈 대결</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body data-track="general">
+  <header class="top">
+    <div class="mark-word" id="wordmark">퀴즈 대결</div>
+    <nav class="rooms" id="rooms" hidden></nav>
+    <div class="me" id="me"></div>
+  </header>
+
+  <!-- 로그인 -->
+  <main id="login" class="login" hidden>
+    <div class="sheet">
+      <div class="sheet-head"><h1 class="subject">답안지 받기</h1></div>
+      <form id="login-form">
+        <label for="name">이름</label>
+        <input id="name" maxlength="12" autocomplete="username" required>
+        <label for="pin">PIN 4자리</label>
+        <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required>
+        <button class="btn" type="submit">들어가기</button>
+        <p class="help">처음 쓰는 이름이면 이 이름과 PIN으로 등록돼요. 다른 기기에서 같은 이름과 PIN으로 들어오면 기록이 이어져요.</p>
+        <p class="err" id="login-err" role="alert"></p>
+      </form>
+    </div>
+  </main>
+
+  <!-- 퀴즈 방 -->
+  <main id="room" class="page" hidden>
+    <div id="sheet-area"></div>
+    <div class="people" id="people"></div>
+    <p class="people-note">이 방에 있는 사람이 모두 제출하면 채점돼요. 2분 넘게 연결이 없으면 기다리지 않아요.</p>
+  </main>
+
+  <!-- 기록 -->
+  <main id="stats" class="page" hidden>
+    <div class="stats-bar">
+      <div class="seg" id="stat-room"></div>
+      <select id="period" aria-label="기간">
+        <option value="all">전체 기간</option>
+        <option value="30d">최근 30일</option>
+        <option value="7d">최근 7일</option>
+      </select>
+    </div>
+    <nav class="subtabs" id="stat-tabs">
+      <button data-st="overall" class="on">정답률</button>
+      <button data-st="cats">분야별</button>
+      <button data-st="rounds">회차별</button>
+      <button data-st="wrong">오답 노트</button>
+      <button data-st="hard">어려운 문제</button>
+    </nav>
+    <div id="stats-area"></div>
+  </main>
+
+  <script src="config.js?v=2"></script>
+  <script src="common.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+</body>
+</html>
