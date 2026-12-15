@@ -319,3 +319,8 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .q-row.flash { animation: flash 1.6s ease-out; }
 @keyframes flash { 0%, 30% { background: var(--soft-warn); } 100% { background: transparent; } }
+
+/* 불러온 임시 답 안내 */
+.restored { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 28px; background: var(--soft-warn); font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--sheet-line); }
+.restored span { flex: 1; }
+@media (max-width: 640px) { .restored { padding: 10px 16px; } }

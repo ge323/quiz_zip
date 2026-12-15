@@ -175,18 +175,50 @@
   const empty = (t, d) => `<div class="sheet"><div class="empty"><h2>${t}</h2><p>${d}</p></div></div>`;
 
   // 답안 작성 (새로고침해도 쓰던 답이 남도록 임시 저장)
+  // 저장 형식: { at: 저장 시각, a: { 번호: { q: 문제, v: 답 } } } — 같은 문제일 때만, 6시간 안에만 불러와요
+  const DRAFT_TTL = 6 * 60 * 60 * 1000;
+  function cleanDrafts() {
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith('qz-draft')) continue;
+        let old = true;
+        if (k.startsWith('qz-draft2-')) {
+          try { old = Date.now() - (JSON.parse(localStorage.getItem(k)).at || 0) > DRAFT_TTL; } catch (e) { old = true; }
+        }
+        if (old) localStorage.removeItem(k);
+      }
+    } catch (e) { /* 저장소를 못 쓰면 임시 저장 없이 진행 */ }
+  }
+
   function drawWriting() {
     const s = state;
-    const dkey = `qz-draft-${s.track}-${s.round}`;
-    let draft = {};
-    try { draft = JSON.parse(localStorage.getItem(dkey) || '{}'); } catch (e) { draft = {}; }
+    cleanDrafts();
+    const dkey = `qz-draft2-${s.track}-${s.round}`;
+    let saved = {};
+    try { saved = (JSON.parse(localStorage.getItem(dkey) || '{}').a) || {}; } catch (e) { saved = {}; }
+    const draft = {};
+    s.questions.forEach((q) => {
+      const d = saved[q.no];
+      if (d && d.q === q.question && d.v) draft[q.no] = { q: q.question, v: d.v };
+    });
+    const restored = Object.keys(draft).length;
+    const saveDraft = () => {
+      try { localStorage.setItem(dkey, JSON.stringify({ at: Date.now(), a: draft })); } catch (e) { /* 무시 */ }
+    };
+    const salt = Math.random().toString(36).slice(2, 8);  // 브라우저 자동 완성 막기
     $('#sheet-area').innerHTML = `<div class="sheet">
       <div class="sheet-head">${head()}</div>
+      ${restored ? `<div class="restored" id="restored"><span>전에 이 회차에서 쓰던 답 ${restored}개를 불러왔어요.</span><button class="sbtn" id="clear-draft" type="button">모두 지우기</button></div>` : ''}
+      <form id="answer-form" autocomplete="off" onsubmit="return false">
       ${s.questions.map((q) => `<div class="q-row">
         <div class="q-no">${q.no}</div>
         <div class="q-text"><label for="a${q.no}"><span class="ql">${esc(q.question)}</span></label></div>
-        <div class="q-ans"><input id="a${q.no}" data-no="${q.no}" maxlength="100" autocomplete="off" value="${esc(draft[q.no] || '')}"></div>
+        <div class="q-ans"><input id="a${q.no}" name="qa-${salt}-${q.no}" data-no="${q.no}" maxlength="100"
+          autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore
+          value="${esc(draft[q.no] ? draft[q.no].v : '')}"></div>
       </div>`).join('')}
+      </form>
       <div class="sheet-foot"><button class="btn" id="submit">답안 제출</button><p class="say" id="say">제출하면 고칠 수 없어요.</p></div>
     </div>`;
     const inputs = [...document.querySelectorAll('.q-ans input')];
@@ -195,14 +227,24 @@
     const resetBtn = () => { confirmBlank = false; btn.textContent = '답안 제출'; };
     inputs.forEach((inp, i) => {
       inp.addEventListener('input', () => {
-        draft[inp.dataset.no] = inp.value;
-        localStorage.setItem(dkey, JSON.stringify(draft));
+        const q = s.questions.find((x) => String(x.no) === inp.dataset.no);
+        if (inp.value) draft[inp.dataset.no] = { q: q.question, v: inp.value }; else delete draft[inp.dataset.no];
+        saveDraft();
         resetBtn();
       });
       inp.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); (inputs[i + 1] || btn).focus(); }
       });
     });
+    const clearBtn = $('#clear-draft');
+    if (clearBtn) clearBtn.onclick = () => {
+      inputs.forEach((x) => { x.value = ''; });
+      Object.keys(draft).forEach((k) => delete draft[k]);
+      try { localStorage.removeItem(dkey); } catch (e) { /* 무시 */ }
+      $('#restored').remove();
+      resetBtn();
+      inputs[0]?.focus();
+    };
     btn.onclick = async () => {
       const answers = {};
       inputs.forEach((x) => { answers[x.dataset.no] = x.value.trim(); });
@@ -212,7 +254,7 @@
       busy = true; btn.disabled = true;
       try {
         await rpc('qz_submit', { p_token: token, p_track: s.track, p_round: s.round, p_answers: answers });
-        localStorage.removeItem(dkey);
+        try { localStorage.removeItem(dkey); } catch (e) { /* 무시 */ }
         await poll();
       } catch (ex) { $('#say').textContent = ex.message; btn.disabled = false; }
       finally { busy = false; }
