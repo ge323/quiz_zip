@@ -1,6 +1,5 @@
-// Supabase 프로젝트 설정 — Project Settings → API Keys 에서 복사해 넣으세요.
 window.QZ_CONFIG = {
-  SUPABASE_URL: 'https://YOUR-PROJECT.supabase.co',
-  SUPABASE_KEY: 'sb_publishable_YOUR_KEY',
+  SUPABASE_URL: 'https://mamunluhjcrmharnrqdz.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_eh0u-VyFBgXRSovoBPrgsQ_F2pYPjWU',
   TITLE: '퀴즈 대결',
 };
