@@ -99,7 +99,51 @@ const QZ = (() => {
   }
 
   // ---------- 그래프 ----------
-  const PALETTE = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+  const PALETTE_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+  const PALETTE_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+  const isDark = () => document.documentElement.dataset.theme === 'dark';
+
+  // ---------- 밝게 / 어둡게 ----------
+  // 화면 밝기 패널: 밝기 슬라이더 + 어둡게 보기
+  function setDim(pct) {
+    document.documentElement.style.setProperty('--dim', pct / 100);
+    try { localStorage.setItem('qz-dim', String(pct)); } catch (e) { /* 저장 못 해도 이번 화면에는 적용 */ }
+  }
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('qz-theme', t); } catch (e) { /* 저장 못 해도 이번 화면에는 적용 */ }
+    const d = document.getElementById('dark-toggle');
+    if (d) { d.textContent = t === 'dark' ? '밝은 색으로 보기' : '어두운 색으로 보기'; d.setAttribute('aria-pressed', String(t === 'dark')); }
+    document.dispatchEvent(new CustomEvent('qz-theme'));
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const b = document.getElementById('theme-btn');
+    if (!b) return;
+    let dim = 0;
+    try { dim = +localStorage.getItem('qz-dim') || 0; } catch (e) { dim = 0; }
+    const panel = document.createElement('div');
+    panel.className = 'view-panel';
+    panel.id = 'view-panel';
+    panel.hidden = true;
+    panel.innerHTML = `<label for="dim">밝기</label>
+      <div class="dim-row"><input id="dim" type="range" min="0" max="70" step="5" value="${70 - dim}" aria-label="화면 밝기">
+      <output id="dim-out"></output></div>
+      <button class="sbtn" id="dark-toggle" type="button"></button>`;
+    b.closest('header').appendChild(panel);
+    const range = panel.querySelector('#dim');
+    const out = panel.querySelector('#dim-out');
+    // 슬라이더 오른쪽 끝이 가장 밝음(100%), 왼쪽 끝이 가장 어두움(30%)
+    const show = () => { const pct = 70 - +range.value; out.textContent = `${100 - pct}%`; setDim(pct); };
+    range.addEventListener('input', show);
+    show();
+    setTheme(isDark() ? 'dark' : 'light');
+    panel.querySelector('#dark-toggle').onclick = () => setTheme(isDark() ? 'light' : 'dark');
+    const open = (on) => { panel.hidden = !on; b.setAttribute('aria-expanded', String(on)); if (on) range.focus(); };
+    b.onclick = (e) => { e.stopPropagation(); open(panel.hidden); };
+    panel.addEventListener('click', (e) => e.stopPropagation());
+    document.addEventListener('click', () => open(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { open(false); b.focus(); } });
+  });
 
   let tipEl = null;
   function tip(html, x, y) {
@@ -136,15 +180,18 @@ const QZ = (() => {
 
   // 방 색으로 0~1 값을 칠하기 (연한 색 → 진한 색)
   function heatColor(v, track) {
-    const from = track === 'music' ? [235, 239, 252] : [252, 235, 241];
-    const to = track === 'music' ? [53, 84, 199] : [200, 50, 107];
+    const dark = isDark();
+    const from = dark ? (track === 'music' ? [35, 42, 68] : [52, 32, 41]) : (track === 'music' ? [235, 239, 252] : [252, 235, 241]);
+    const to = dark ? (track === 'music' ? [139, 160, 255] : [240, 122, 162]) : (track === 'music' ? [53, 84, 199] : [200, 50, 107]);
     const c = from.map((f, i) => Math.round(f + (to[i] - f) * v));
-    return { bg: `rgb(${c.join(',')})`, fg: v > 0.55 ? '#fff' : '#23252b' };
+    const fg = dark ? (v > 0.55 ? '#16181d' : '#e7e8eb') : (v > 0.55 ? '#fff' : '#23252b');
+    return { bg: `rgb(${c.join(',')})`, fg };
   }
 
   // 선 그래프: rounds = [{round, scores:{이름:점수}}], names, maxY
   function lineChart(el, rounds, names, opts = {}) {
     const colors = {};
+    const PALETTE = isDark() ? PALETTE_DARK : PALETTE_LIGHT;
     names.forEach((n, i) => { colors[n] = PALETTE[i % PALETTE.length]; });
     const off = new Set(opts.off || []);
     const W = 760, H = 300, L = 34, R = names.length <= 4 ? 70 : 16, T = 14, B = 30;
@@ -232,5 +279,5 @@ const QZ = (() => {
     month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit',
   });
 
-  return { rpc, esc, $, hand, sheetResult, bars, heatColor, lineChart, bindTips, tip, untip, fmtTime, PALETTE, C };
+  return { rpc, esc, $, hand, sheetResult, bars, heatColor, lineChart, bindTips, tip, untip, fmtTime, setTheme, C };
 })();

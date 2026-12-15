@@ -5,15 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>퀴즈 대결 관리자</title>
+  <script>try{var t=localStorage.getItem('qz-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;var d=+localStorage.getItem('qz-dim')||0;document.documentElement.style.setProperty('--dim',d/100);}catch(e){}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body data-track="general" class="admin">
   <header class="top">
     <div class="mark-word"><span id="wordmark">퀴즈 대결</span> 관리자</div>
     <nav class="rooms" id="rooms" hidden></nav>
+    <button class="theme-btn" id="theme-btn" type="button" aria-expanded="false" aria-controls="view-panel">화면 밝기</button>
     <div class="me" id="me"></div>
   </header>
 
@@ -87,8 +89,8 @@
     <p class="err" id="admin-err" role="alert"></p>
   </main>
 
-  <script src="config.js?v=3"></script>
-  <script src="common.js?v=3"></script>
-  <script src="admin.js?v=3"></script>
+  <script src="config.js?v=5"></script>
+  <script src="common.js?v=5"></script>
+  <script src="admin.js?v=5"></script>
 </body>
 </html>
