@@ -37,7 +37,31 @@ const QZ = (() => {
   const SCORE = 'M64 8 C94 6 116 22 114 46 C112 72 84 86 54 82 C24 78 4 62 7 40 C10 18 34 6 70 9';
   const markSvg = (ok, i, animate) => `<svg class="marks ${animate ? 'draw' : ''}" style="--i:${i}" viewBox="0 0 56 52" preserveAspectRatio="none" aria-hidden="true"><path d="${ok ? CIRCLE : SLASH}"/></svg>`;
 
-  // 채점된 답안지 한 장 (opts: me, judge(관리자), animate, head(머리 HTML))
+  // 이의 제기: 내 오답에는 버튼, 다른 사람 이의 제기에는 투표 칸
+  function appealHtml(r, myCell, opts) {
+    const list = (opts.appeals || []).filter((a) => a.no === r.no);
+    const mineAp = list.find((a) => a.name === opts.me);
+    let html = '';
+    if (myCell && !myCell.ok && !mineAp && opts.canAppeal && (myCell.answer || '').trim()) {
+      html += `<button class="sbtn appeal-btn" data-appeal-no="${r.no}">이의 제기</button>`;
+    }
+    html += list.map((a) => {
+      const who = a.name === opts.me ? '내 답' : `${esc(a.name)}님의 답`;
+      const count = `찬성 ${a.agree}, 반대 ${a.disagree}. 정답이 되려면 ${a.need}표가 필요해요`;
+      if (a.status === 'accepted') return `<div class="appeal done">${who} ${hand(a.answer)}: ${a.decided_by === 'admin' ? '관리자가' : '투표로'} 정답으로 인정됐어요</div>`;
+      if (a.status === 'rejected') return `<div class="appeal done">${who} ${hand(a.answer)}: 인정되지 않았어요</div>`;
+      const canVote = opts.canVote && a.name !== opts.me && a.my_vote == null;
+      const voted = a.my_vote == null ? '' : `<span class="tag">내 표: ${a.my_vote ? '인정' : '아니요'}</span>`;
+      return `<div class="appeal">
+        <div>${who} ${hand(a.answer)}${a.name === opts.me ? '에 이의 제기 중이에요' : '도 정답으로 인정할까요?'}</div>
+        <div class="row">${canVote ? `<button class="sbtn vote-btn" data-id="${a.id}" data-agree="true">인정</button>
+          <button class="sbtn vote-btn" data-id="${a.id}" data-agree="false">아니요</button>` : ''}
+          <span class="tag">${count}</span>${voted}</div></div>`;
+    }).join('');
+    return html;
+  }
+
+  // 채점된 답안지 한 장 (opts: me, judge(관리자), animate, head(머리 HTML), appeals, canAppeal, canVote)
   function sheetResult(res, opts = {}) {
     const me = opts.me;
     const mine = res.players.find((p) => p.name === me);
@@ -56,13 +80,14 @@ const QZ = (() => {
       return `<div class="q-row">
         <div class="q-no"><span>${r.no}</span>${myCell ? markSvg(myCell.ok, i, opts.animate) : ''}</div>
         <div class="q-text">
-          <div>${esc(r.question)}</div>
+          <div><span class="ql">${esc(r.question)}</span></div>
           <div class="mine-line">
             ${myCell ? hand(myCell.answer) : ''}
             <span class="right-answer ${myCell && !myCell.ok ? 'wrong' : ''}">정답 ${esc(r.answer)}</span>
             ${myCell && myCell.override ? '<span class="chip"><span class="tag">판정 변경</span></span>' : ''}
           </div>
           ${chips ? `<div class="others">${chips}</div>` : ''}
+          ${appealHtml(r, myCell, opts)}
         </div>
       </div>`;
     }).join('');

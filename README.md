@@ -13,11 +13,13 @@
 | `config.js` | Supabase 주소와 키, 사이트 이름 | GitHub |
 | `supabase-1-schema.sql` | 테이블과 함수 | Supabase SQL Editor에서 실행 |
 | `supabase-2-questions.sql` | 문제 300개 (상식 20회차, 아이돌·음악 10회차) | Supabase SQL Editor에서 실행 |
+| `supabase-3-add-questions.sql` | 관리자 화면의 '문제 넣기' 기능 | Supabase SQL Editor에서 실행 |
+| `퀴즈-문제-양식.csv` | 문제를 채워 넣는 엑셀 양식 | 내 컴퓨터 (관리자 화면에서도 받을 수 있어요) |
 
 ## 설치 순서
 
 1. **Supabase 프로젝트 준비**: 새로 만들거나 기존 프로젝트를 써도 됩니다. 모든 이름이 `qz_`로 시작해서 다른 테이블과 겹치지 않아요.
-2. **SQL 실행**: SQL Editor에서 `supabase-1-schema.sql` → `supabase-2-questions.sql` 순서로 실행합니다.
+2. **SQL 실행**: SQL Editor에서 `supabase-1-schema.sql` → `supabase-2-questions.sql` → `supabase-3-add-questions.sql` 순서로 실행합니다.
    - 파일이 길어서 채팅이나 미리보기에서 복사하면 잘릴 수 있어요. **VS Code로 열어 Ctrl+A → Ctrl+C**로 복사하세요.
 3. **관리자 비밀번호 정하기**: SQL Editor에서 한 번만 실행합니다. 6자 이상.
    ```sql
@@ -61,18 +63,37 @@
 
 ## 문제 추가
 
-방(`general` = 상식, `music` = 아이돌·음악), 회차, 번호를 정해 넣습니다. 정답 말고 함께 인정할 답은 `accepts`에 넣습니다.
+### 관리자 화면에서 (추천)
+
+1. `admin.html` 맨 아래 **문제 넣기**에서 **양식 받기 (CSV)** 를 누르거나 `퀴즈-문제-양식.csv`를 여세요.
+2. 엑셀이나 구글 시트에서 한 줄에 한 문제씩 채우세요.
+
+   | 칸 | 쓰는 법 |
+   |---|---|
+   | 방 | `상식` 또는 `아이돌·음악` |
+   | 분야 | 기록 탭에 나올 분야 이름 (예: `가사 퀴즈`) |
+   | 문제 | 문제 글. 칸 안에서 **Alt+Enter**로 줄을 바꾸면 화면에서도 줄이 바뀌어요 |
+   | 정답 | 화면에 보일 정답 |
+   | 함께 인정 | 같이 정답으로 칠 표기. 여러 개는 `\|`로 구분 (예: `NewJeans\|뉴진스`) |
+
+3. 양식의 예시 줄은 지우세요. 그대로 두면 미리보기에서 빨간 줄로 표시되고 들어가지 않아요.
+4. 저장한 파일을 **파일 고르기**로 넣거나, 시트에서 제목 줄까지 칸을 복사해 붙여 넣으세요. 엑셀 기본 CSV와 CSV UTF-8 둘 다 읽어요.
+5. 미리보기를 확인하고 **문제 넣기**를 누르세요.
+
+- 회차와 번호는 자동으로 정해져요. 그 방의 마지막 회차가 10문제보다 적고 아직 열지 않았으면 거기에 이어 붙이고, 아니면 새 회차를 만들어요.
+- 같은 방에 이미 있는 문제(띄어쓰기·부호 무시)는 건너뛰어요.
+- 한 번에 500개까지 넣을 수 있어요.
+- 문제 파일에는 정답이 들어 있으니 GitHub 리포에 올리지 마세요.
+
+### SQL로
+
+방(`general` = 상식, `music` = 아이돌·음악), 회차, 번호를 직접 정해 넣습니다.
 
 ```sql
 insert into qz_questions (track, round, no, category, question, answer, accepts) values
-('music', 11, 1, 'K-pop 노래', '''Super Shy''를 부른 걸그룹은?', '뉴진스', array['NewJeans']::text[])
+('music', 12, 1, 'K-pop 노래', '''Super Shy''를 부른 걸그룹은?', '뉴진스', array['NewJeans']::text[])
 on conflict (track, round, no) do nothing;
 ```
-
-- 상식 분야: 한국사, 세계사·문화, 과학, 생물·건강, 세계 지리, 한국 문화·지리, 우주·지구, 약어·IT, 우리말·음식, 숫자·스포츠, 연도
-- 아이돌·음악 분야: 아이돌 그룹, K-pop 노래, 가요 역사, 음악 상식, 클래식, 팝
-
-이 이름을 쓰면 기록 탭에서 같은 순서로 보여요. 회차마다 10문제를 채워 넣어 주세요.
 
 ## 참고
 

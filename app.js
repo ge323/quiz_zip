@@ -15,6 +15,7 @@
   let viewKey = '';
   let timer = null;
   let busy = false;
+  let resultKey = '';
 
   if (C.TITLE) { $('#wordmark').textContent = C.TITLE; document.title = C.TITLE; }
 
@@ -143,7 +144,11 @@
       <span class="dot"></span>${esc(p.name)}${p.name === me ? ' (나)' : ''} <small>${esc(p.state)}</small></span>`).join('');
 
     const key = [s.track, s.status, s.round, s.submitted, s.excluded, s.ready].join('|');
+    // 결과 화면에서 점수나 이의 제기가 바뀌면 답안지만 다시 그리기 (펜 애니메이션 없이)
+    const rkey = s.status === 'result' ? JSON.stringify([s.result.players, s.appeals]) : '';
+    if (key === viewKey && rkey !== resultKey && s.status === 'result') { resultKey = rkey; drawResult(false); }
     if (key !== viewKey) {
+      resultKey = rkey;
       const before = viewKey;
       viewKey = key;
       const area = $('#sheet-area');
@@ -178,7 +183,7 @@
       <div class="sheet-head">${head()}</div>
       ${s.questions.map((q) => `<div class="q-row">
         <div class="q-no">${q.no}</div>
-        <div class="q-text"><label for="a${q.no}">${esc(q.question)}</label></div>
+        <div class="q-text"><label for="a${q.no}"><span class="ql">${esc(q.question)}</span></label></div>
         <div class="q-ans"><input id="a${q.no}" data-no="${q.no}" maxlength="100" autocomplete="off" value="${esc(draft[q.no] || '')}"></div>
       </div>`).join('')}
       <div class="sheet-foot"><button class="btn" id="submit">답안 제출</button><p class="say" id="say">제출하면 고칠 수 없어요.</p></div>
@@ -219,7 +224,7 @@
     $('#sheet-area').innerHTML = `<div class="sheet">
       <div class="sheet-head">${head()}</div>
       ${(s.mine || []).map((q) => `<div class="q-row">
-        <div class="q-no">${q.no}</div><div class="q-text">${esc(q.question)}</div>
+        <div class="q-no">${q.no}</div><div class="q-text"><span class="ql">${esc(q.question)}</span></div>
         <div class="q-ans">${hand(q.answer)}</div></div>`).join('')}
       <div class="sheet-foot"><p class="say" id="say"></p></div>
     </div>`;
@@ -233,8 +238,9 @@
         <h2>이번 회차 점수</h2>
         ${bars(res.players.map((p) => ({ label: p.name, value: p.score / res.rows.length, val: `${p.score}점`, me: p.name === me, tip: `${esc(p.name)}: ${res.rows.length}문제 중 ${p.score}개` })))}
       </div>` : '';
+    const keep = { no: $('#rep-no')?.value, reason: $('#rep-reason')?.value || '', msg: $('#rep-msg')?.innerHTML || '' };
     $('#sheet-area').innerHTML = sheetResult(res, {
-      me, animate,
+      me, animate, appeals: s.appeals || [], canAppeal: submitted, canVote: submitted,
       head: head(submitted ? '' : '<span>이번 회차는 제출하지 않았어요</span>'),
       foot: `<button class="btn" id="ready" ${s.ready ? 'disabled' : ''}>${s.ready ? '기다리는 중' : '다음 회차'}</button>
         <p class="say" id="say"></p>
@@ -245,8 +251,24 @@
           <span id="rep-msg"></span>
         </div>`,
     }) + board;
+    if (keep.no) { $('#rep-no').value = keep.no; $('#rep-reason').value = keep.reason; $('#rep-msg').innerHTML = keep.msg; }
     const boardEl = $('#sheet-area .panel');
     if (boardEl) bindTips(boardEl);
+    $('#sheet-area .result').onclick = async (e) => {
+      const ap = e.target.closest('.appeal-btn');
+      const vt = e.target.closest('.vote-btn');
+      if (!ap && !vt) return;
+      const btn = ap || vt;
+      btn.disabled = true;
+      try {
+        if (ap) await rpc('qz_appeal', { p_token: token, p_track: s.track, p_no: +ap.dataset.appealNo });
+        else await rpc('qz_vote', { p_token: token, p_appeal: +vt.dataset.id, p_agree: vt.dataset.agree === 'true' });
+        await poll();
+      } catch (ex) {
+        btn.disabled = false;
+        btn.insertAdjacentHTML('afterend', `<span class="err" style="margin-left:8px">${esc(ex.message)}</span>`);
+      }
+    };
     $('#ready').onclick = async () => {
       $('#ready').disabled = true;
       try { await rpc('qz_ready', { p_token: token, p_track: s.track }); await poll(); }
@@ -423,7 +445,7 @@
       $('#w-list').innerHTML = `<p class="lead">${wrongCat ? `${esc(wrongCat)}에서 ` : ''}틀린 문제 ${shown.length}개, 최근 회차부터</p>` +
         shown.map((w) => `<div class="note-row">
           <div class="where"><b>${w.round}회차 ${w.no}번</b>${esc(w.category)}</div>
-          <div><div>${esc(w.question)}</div>
+          <div><div><span class="ql">${esc(w.question)}</span></div>
             <div class="qa">${hand(w.mine)}<span class="ans">정답 ${esc(w.answer)}</span></div></div>
         </div>`).join('');
     } catch (ex) { $('#w-bars').innerHTML = `<p class="err">${esc(ex.message)}</p>`; }
@@ -434,7 +456,7 @@
       <h2>어려운 문제</h2><p class="lead">2명 이상 푼 문제 중 맞힌 비율이 낮은 순서예요.</p>
       ${stats.hard.length ? stats.hard.map((h) => `<div class="note-row">
         <div class="where"><b>${h.round}회차 ${h.no}번</b>${esc(h.category)}</div>
-        <div><div>${esc(h.question)}</div>
+        <div><div><span class="ql">${esc(h.question)}</span></div>
           <div class="qa"><span class="ans">정답 ${esc(h.answer)}</span>
             <span class="mini" data-tip="${h.total}명 중 ${h.correct}명이 맞혔어요"><span><i style="width:${h.correct / h.total * 100}%"></i></span>${h.correct}/${h.total}명</span></div>
           <div class="others">${h.cells.map((c) => `<span class="chip ${c.ok ? 'o' : 'x'}"><i>${c.ok ? 'O' : 'X'}</i>${esc(c.name)} ${hand(c.answer)}</span>`).join('')}</div>

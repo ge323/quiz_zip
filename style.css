@@ -71,6 +71,7 @@ button { cursor: pointer; }
   font-family: var(--hand); font-size: 26px; line-height: 1.2;
 }
 .q-ans input:focus { outline: none; border-bottom-color: var(--sheet); }
+.ql { white-space: pre-line; }
 .hand { font-family: var(--hand); font-size: 25px; line-height: 1.15; }
 .blank { color: #a3a7ae; font-family: var(--body); font-size: 13px; }
 
@@ -240,3 +241,17 @@ button { cursor: pointer; }
   .panel { padding: 18px 14px; }
   .note-row { grid-template-columns: 1fr; }
 }
+
+/* 문제 넣기 */
+.paste { display: block; width: 100%; margin-top: 12px; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; font: inherit; font-size: 13px; resize: vertical; }
+.preview-table td.bad-cell { color: var(--pen); }
+.preview-table tr.bad-row td { background: #fff4f3; }
+.preview-table .ql { display: block; max-width: 340px; }
+
+/* 이의 제기 */
+.appeal-btn { margin-top: 8px; }
+.appeal { margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: #fff7e6; font-size: 13px; }
+.appeal .row { margin-top: 6px; }
+.appeal .tag { font-size: 12px; color: var(--pencil); }
+.appeal.done { background: var(--desk); color: var(--pencil); }
+.appeal .hand { font-size: 20px; }
