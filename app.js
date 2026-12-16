@@ -85,12 +85,17 @@
     $('#draw').hidden = !isDraw;
     $('#word').hidden = !isWord;
     if (isWord) $('#room').hidden = true;
-    if (!isWord) QZWord.exit();
+    if (!isWord && (typeof QZWord !== 'undefined')) QZWord.exit();
     if (isDraw) { $('#room').hidden = true; document.body.dataset.track = 'mind'; }
-    if (!isDraw) QZDraw.exit();
+    // 게임 파일(draw.js, word.js)이 아직 안 올라왔어도 사이트 나머지는 돌아가게
+    if (!isDraw && (typeof QZDraw !== 'undefined')) QZDraw.exit();
     drawRooms();
     clearTimeout(timer);
-    if (isWord) {
+    if ((isWord && !(typeof QZWord !== 'undefined')) || (isDraw && !(typeof QZDraw !== 'undefined'))) {
+      $('#sheet-area').innerHTML = '';
+      $('#room').hidden = false;
+      $('#sheet-area').innerHTML = `<div class="sheet"><div class="empty"><h2>게임 파일을 불러오지 못했어요</h2><p>${isWord ? 'word.js' : 'draw.js'} 파일이 사이트에 올라가 있는지 확인하고 Ctrl+F5로 새로고침해 주세요.</p></div></div>`;
+    } else if (isWord) {
       QZWord.enter({ token, me, onRooms: (r) => { rooms = r; drawRooms(); } });
     } else if (isDraw) {
       QZDraw.enter({ token, me, onRooms: (r) => { rooms = r; drawRooms(); } });
