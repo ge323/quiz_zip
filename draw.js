@@ -21,6 +21,7 @@ const QZDraw = (() => {
   const REACTS = { wow: '👏 미친 작품!', what: '🤔 이게 뭐야', lol: '😂 ㅋㅋㅋ', hurry: '⏰ 빨리빨리' };
   const seenReacts = new Set();
   let lastReact = 0;
+  let blurTimer = null, blurAway = false;   // 그리는 사람이 다른 창을 눌렀을 때
 
   // 그림판 위로 반응이 떠올랐다가 사라져요
   function floatReact(kind, name) {
@@ -329,7 +330,7 @@ const QZDraw = (() => {
       sayUntil = Date.now() + 4000;
       $('#draw-say').textContent = ex.message;
     }
-    if (document.hidden) return;   // 안 보이는 동안은 묻지 않기 (돌아오면 다시 시작)
+    if (document.hidden || blurAway) return;   // 자리 비운 동안은 묻지 않기 (돌아오면 다시 시작)
     timer = setTimeout(poll, st && st.is_drawer && st.status === 'drawing' ? 1200 : 700);
   }
 
@@ -360,6 +361,25 @@ const QZDraw = (() => {
     // 돌아왔을 때나 브라우저가 그림판을 되살렸을 때 다시 그리기
     canvas().addEventListener('contextrestored', redraw);
     addEventListener('pageshow', () => { if (active) redraw(); });
+    // 그리는 사람이 다른 창·다른 프로그램을 누르면(창이 보여도) 2초 뒤 자리 비움 → 시간 멈춤
+    addEventListener('blur', () => {
+      if (!active) return;
+      clearTimeout(blurTimer);
+      blurTimer = setTimeout(() => {
+        if (!active || document.hasFocus() || !st || !st.is_drawer || st.status !== 'drawing') return;
+        blurAway = true;
+        clearTimeout(timer);
+        flush();
+        rpc('qz_draw_away', { p_token: token, p_away: true }).catch(() => {});
+      }, 2000);
+    });
+    addEventListener('focus', () => {
+      clearTimeout(blurTimer);
+      if (!active || !blurAway) return;
+      blurAway = false;
+      redraw();
+      rpc('qz_draw_away', { p_token: token, p_away: false }).catch(() => {}).finally(poll);
+    });
     // 다른 탭·다른 앱으로 가면 '자리 비움'으로 알리고 게임 시간을 멈춰요. 돌아오면 이어서.
     document.addEventListener('visibilitychange', () => {
       if (!active) return;
