@@ -98,6 +98,77 @@ const QZ = (() => {
     </div>`;
   }
 
+  // ---------- 우정 게임 결과 ----------
+  function scoreBlock(score, total, animate, label) {
+    return `<div class="score" aria-label="${label} ${score} / ${total}"><b>${score}</b><span>/${total}</span>
+      <svg class="${animate ? 'draw' : ''}" style="--i:${total + 1}" viewBox="0 0 120 90" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${SCORE}" style="fill:none;stroke:var(--pen);stroke-width:2.5;stroke-linecap:round"/></svg></div>`;
+  }
+
+  // 이심전심: 같은 답끼리 묶어서 보여 주기
+  function mindSheet(res, opts = {}) {
+    const me = opts.me;
+    const mine = res.players.find((p) => p.name === me);
+    const total = res.rows.length;
+    const rows = res.rows.map((r, i) => {
+      const groups = {};
+      r.cells.forEach((c) => {
+        const k = (c.key || '').trim() ? c.key : '__blank';
+        (groups[k] = groups[k] || []).push(c);
+      });
+      const list = Object.entries(groups).sort((a, b) => (a[0] === '__blank') - (b[0] === '__blank') || b[1].length - a[1].length);
+      const myCell = me ? r.cells.find((c) => c.name === me) : null;
+      const chips = list.map(([k, cs]) => {
+        const isMine = cs.some((c) => c.name === me);
+        const shown = k === '__blank' ? '<span class="blank">빈칸</span>' : hand(cs[0].answer);
+        return `<div class="grp ${cs.length > 1 && k !== '__blank' ? 'match' : ''} ${isMine ? 'mine' : ''}">
+          <div class="grp-top">${shown}${cs.length > 1 && k !== '__blank' ? `<span class="cnt">${cs.length}명</span>` : ''}</div>
+          <div class="grp-who">${cs.map((c) => esc(c.name)).join(', ')}</div></div>`;
+      }).join('');
+      return `<div class="q-row" data-qno="${r.no}">
+        <div class="q-no"><span>${r.no}</span>${myCell && myCell.ok ? `<svg class="marks ${opts.animate ? 'draw' : ''}" style="--i:${i}" viewBox="0 0 56 52" preserveAspectRatio="none" aria-hidden="true"><path d="${CIRCLE}"/></svg>` : ''}</div>
+        <div class="q-text"><div class="ql">${esc(r.question)}</div>
+          <div class="groups">${chips}</div></div></div>`;
+    }).join('');
+    return `<div class="sheet result">
+      <div class="sheet-head">${opts.head || ''}${mine ? scoreBlock(mine.score, total, opts.animate, '통한 답') : ''}</div>
+      ${rows}
+      ${opts.foot ? `<div class="sheet-foot">${opts.foot}</div>` : ''}
+    </div>`;
+  }
+
+  // 밸런스 게임: A/B 비율과 누가 골랐는지
+  function balanceSheet(res, opts = {}) {
+    const me = opts.me;
+    const mine = res.players.find((p) => p.name === me);
+    const total = res.rows.length;
+    const rows = res.rows.map((r, i) => {
+      const pick = { A: r.cells.filter((c) => c.answer === 'A'), B: r.cells.filter((c) => c.answer === 'B') };
+      const n = pick.A.length + pick.B.length;
+      const major = pick.A.length > pick.B.length ? 'A' : pick.B.length > pick.A.length ? 'B' : '';
+      const myCell = me ? r.cells.find((c) => c.name === me) : null;
+      const side = (k) => {
+        const p = n ? Math.round(pick[k].length * 100 / n) : 0;
+        const isMine = myCell && myCell.answer === k;
+        return `<div class="opt-res ${major === k ? 'major' : ''} ${isMine ? 'mine' : ''}">
+          <div class="opt-fill" style="width:${p}%"></div>
+          <div class="opt-line"><i>${k}</i><span class="opt-name">${esc(k === 'A' ? r.opt_a : r.opt_b)}</span><b>${p}%</b></div>
+          <div class="opt-who">${pick[k].length ? pick[k].map((c) => esc(c.name)).join(', ') : '<span class="blank">아무도 안 골랐어요</span>'}${major === k ? '<span class="tag">다수</span>' : ''}</div>
+        </div>`;
+      };
+      return `<div class="q-row" data-qno="${r.no}">
+        <div class="q-no"><span>${r.no}</span>${myCell && myCell.ok ? `<svg class="marks ${opts.animate ? 'draw' : ''}" style="--i:${i}" viewBox="0 0 56 52" preserveAspectRatio="none" aria-hidden="true"><path d="${CIRCLE}"/></svg>` : ''}</div>
+        <div class="q-text"><div class="ql">${esc(r.question)}</div>
+          <div class="opts-res">${side('A')}${side('B')}</div>
+          ${!major && n ? '<div class="tie">반반으로 갈렸어요. 이 질문은 아무도 점수를 받지 않아요.</div>' : ''}</div></div>`;
+    }).join('');
+    return `<div class="sheet result">
+      <div class="sheet-head">${opts.head || ''}${mine ? scoreBlock(mine.score, total, opts.animate, '다수파') : ''}</div>
+      ${rows}
+      ${opts.foot ? `<div class="sheet-foot">${opts.foot}</div>` : ''}
+    </div>`;
+  }
+
   // ---------- 그래프 ----------
   const PALETTE_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
   const PALETTE_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
@@ -185,6 +256,8 @@ const QZ = (() => {
       general: { light: [[252, 235, 241], [200, 50, 107]], dark: [[52, 32, 41], [240, 122, 162]] },
       music: { light: [[235, 239, 252], [53, 84, 199]], dark: [[35, 42, 68], [139, 160, 255]] },
       play: { light: [[230, 245, 238], [31, 138, 92]], dark: [[29, 51, 41], [95, 211, 155]] },
+      mind: { light: [[251, 238, 230], [194, 87, 26]], dark: [[53, 38, 29], [255, 154, 92]] },
+      balance: { light: [[251, 238, 230], [194, 87, 26]], dark: [[53, 38, 29], [255, 154, 92]] },
     };
     const [from, to] = (RAMP[track] || RAMP.general)[dark ? 'dark' : 'light'];
     const c = from.map((f, i) => Math.round(f + (to[i] - f) * v));
@@ -283,5 +356,5 @@ const QZ = (() => {
     month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit',
   });
 
-  return { rpc, esc, $, hand, sheetResult, bars, heatColor, lineChart, bindTips, tip, untip, fmtTime, setTheme, C };
+  return { rpc, esc, $, hand, sheetResult, mindSheet, balanceSheet, bars, heatColor, lineChart, bindTips, tip, untip, fmtTime, setTheme, C };
 })();

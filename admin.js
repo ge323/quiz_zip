@@ -122,6 +122,14 @@
     $('#result-box').hidden = !st.result;
     if (st.result) {
       draw('result', st.result, () => {
+        const kind = st.result.kind || 'quiz';
+        if (kind !== 'quiz') {
+          $('#result').innerHTML = (kind === 'mind' ? QZ.mindSheet : QZ.balanceSheet)(st.result, {
+            head: `<h1 class="subject">${esc(room.name)} ${st.round}회차 결과</h1>
+              <div class="fields">${st.result.players.map((p) => `<span>${esc(p.name)}<b>${p.score}점</b></span>`).join('')}</div>`,
+          });
+          return;
+        }
         $('#result').innerHTML = sheetResult(st.result, {
           judge: true, appeals: st.appeals || [],
           head: `<h1 class="subject">${esc(room.name)} ${st.round}회차 채점</h1>

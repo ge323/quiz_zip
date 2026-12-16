@@ -1,10 +1,12 @@
 (() => {
-  const { rpc, esc, $, hand, sheetResult, bars, heatColor, lineChart, bindTips, C } = QZ;
+  const { rpc, esc, $, hand, sheetResult, mindSheet, balanceSheet, bars, heatColor, lineChart, bindTips, C } = QZ;
   const CAT_ORDER = {
     general: ['한국사', '세계사·문화', '과학', '생물·건강', '세계 지리', '한국 문화·지리',
       '우주·지구', '약어·IT', '우리말·음식', '숫자·스포츠', '연도'],
     music: ['아이돌 그룹', 'K-pop 노래', '데뷔곡', '초성 퀴즈', '유닛·솔로', '서바이벌·오디션', '기록·화제', '가요 역사', '음악 상식', '클래식', '팝'],
     play: ['신조어', '이모지', '맞춤법'],
+    mind: ['음식', '생활', '연예', '상상', '우리 중에'],
+    balance: ['음식', '일상', '상상', '취향'],
   };
 
   let token = localStorage.getItem('qz-token');
@@ -73,13 +75,18 @@
     document.body.dataset.track = track;
     $('#room').hidden = view !== 'room';
     $('#stats').hidden = view !== 'stats';
+    $('#friend').hidden = view !== 'friend';
+    if (view === 'friend') document.body.dataset.track = 'mind';
     drawRooms();
     clearTimeout(timer);
     if (view === 'room') {
       viewKey = ''; state = null;
       $('#sheet-area').innerHTML = ''; $('#people').innerHTML = '';
+      const r = rooms.find((x) => x.track === track);
+      $('#room-back').hidden = !(r && r.grp);
       poll();
-    } else loadStats();
+    } else if (view === 'friend') drawFriend();
+    else loadStats();
   }
 
   function roomLabel(r) {
@@ -87,19 +94,58 @@
     return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${s}`;
   }
 
+  const GROUP_NAME = { friend: '우정' };
   function drawRooms() {
     const list = rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }];
-    $('#rooms').innerHTML = list.map((r) => `
-      <button class="room ${view === 'room' && r.track === track ? 'on' : ''}" data-track="${r.track}">
-        <b>${esc(r.name)}</b><small>${r.status ? roomLabel(r) : '&nbsp;'}</small></button>`).join('') +
-      `<button class="room ${view === 'stats' ? 'on' : ''}" data-track="stats"><b>기록</b><small>점수와 그래프</small></button>`;
+    const cur = list.find((r) => r.track === track);
+    const html = [];
+    const seen = new Set();
+    list.forEach((r) => {
+      if (!r.grp) {
+        html.push(`<button class="room ${view === 'room' && r.track === track ? 'on' : ''}" data-track="${r.track}">
+          <b>${esc(r.name)}</b><small>${r.status ? roomLabel(r) : '&nbsp;'}</small></button>`);
+      } else if (!seen.has(r.grp)) {
+        seen.add(r.grp);
+        const members = list.filter((x) => x.grp === r.grp);
+        const online = members.reduce((n, x) => n + (x.online || 0), 0);
+        const on = view === 'friend' || (view === 'room' && cur && cur.grp === r.grp);
+        html.push(`<button class="room ${on ? 'on' : ''}" data-grp="${r.grp}">
+          <b>${esc(GROUP_NAME[r.grp] || r.grp)}</b><small>${online ? `<span class="live" aria-hidden="true"></span>${online}명, ` : ''}게임 ${members.length}개</small></button>`);
+      }
+    });
+    html.push(`<button class="room ${view === 'stats' ? 'on' : ''}" data-track="stats"><b>기록</b><small>점수와 그래프</small></button>`);
+    $('#rooms').innerHTML = html.join('');
   }
   $('#rooms').addEventListener('click', (e) => {
     const b = e.target.closest('.room');
     if (!b) return;
-    if (b.dataset.track === 'stats') go('stats');
+    if (b.dataset.grp) go('friend');
+    else if (b.dataset.track === 'stats') go('stats');
     else go('room', b.dataset.track);
   });
+
+  // ---------- 우정: 게임 고르기 ----------
+  const GAME_INFO = {
+    mind: { desc: '질문을 보고 가장 먼저 떠오르는 답을 써요. 다른 친구와 같은 답이면 통한 거예요.', ex: '치킨 하면 떠오르는 브랜드는?' },
+    balance: { desc: '둘 중 하나를 골라요. 더 많은 친구가 고른 쪽을 고르면 점수를 받아요.', ex: '짜장면 vs 짬뽕' },
+  };
+  function drawFriend() {
+    const games = rooms.filter((r) => r.grp === 'friend');
+    $('#game-cards').innerHTML = games.length ? games.map((r) => `
+      <button class="game-card" data-track="${r.track}">
+        <span class="game-name">${esc(r.name)}</span>
+        <span class="game-desc">${esc((GAME_INFO[r.kind] || {}).desc || '')}</span>
+        <span class="game-ex">예) ${esc((GAME_INFO[r.kind] || {}).ex || '')}</span>
+        <span class="game-status">${r.status ? roomLabel(r) : ''}</span>
+        <span class="game-go">들어가기</span>
+      </button>`).join('')
+      : '<p class="lead">우정 게임이 아직 준비되지 않았어요. 관리자에게 8단계 SQL 실행을 부탁해 주세요.</p>';
+  }
+  $('#game-cards').addEventListener('click', (e) => {
+    const b = e.target.closest('.game-card');
+    if (b) go('room', b.dataset.track);
+  });
+  $('#room-back').addEventListener('click', () => go('friend'));
 
   // ---------- 방: 3초마다 상태 받기 ----------
   async function poll() {
@@ -110,6 +156,7 @@
       if (view !== 'room' || track !== myTrack) return;
       state = s;
       rooms = s.rooms;
+      $('#room-back').hidden = !s.grp;
       drawRooms();
       render();
       notifyAppeals(s);
@@ -123,9 +170,12 @@
 
   const roomName = () => (rooms.find((r) => r.track === track) || {}).name || '';
 
+  const kindOf = (t) => ((rooms.find((r) => r.track === t) || {}).kind || 'quiz');
+  const isQuiz = () => !state || !state.kind || state.kind === 'quiz';
+
   function head(extra = '') {
     const s = state;
-    return `<h1 class="subject">${esc(roomName())} 영역</h1>
+    return `<h1 class="subject">${esc(roomName())}${isQuiz() ? ' 영역' : ''}</h1>
       <div class="round-no">${s.round ? `제 ${s.round} 회` : ''}</div>
       <div class="fields"><span>성명<b>${esc(me)}</b></span><span id="count"></span>${extra}</div>`;
   }
@@ -194,6 +244,7 @@
 
   function drawWriting() {
     const s = state;
+    if (s.kind === 'balance') return drawBalanceWriting();
     cleanDrafts();
     const dkey = `qz-draft2-${s.track}-${s.round}`;
     let saved = {};
@@ -217,10 +268,10 @@
         <div class="q-text"><label for="a${q.no}"><span class="ql">${esc(q.question)}</span></label></div>
         <div class="q-ans"><input id="a${q.no}" name="qa-${salt}-${q.no}" data-no="${q.no}" maxlength="100"
           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore
-          value="${esc(draft[q.no] ? draft[q.no].v : '')}"></div>
+          ${s.kind === 'mind' ? 'placeholder="떠오르는 답 하나"' : ''} value="${esc(draft[q.no] ? draft[q.no].v : '')}"></div>
       </div>`).join('')}
       </form>
-      <div class="sheet-foot"><button class="btn" id="submit">답안 제출</button><p class="say" id="say">제출하면 고칠 수 없어요.</p></div>
+      <div class="sheet-foot"><button class="btn" id="submit">답안 제출</button><p class="say" id="say">${s.kind === 'mind' ? '정답은 없어요. 친구와 같은 답이면 통한 거예요.' : '제출하면 고칠 수 없어요.'}</p></div>
     </div>`;
     const inputs = [...document.querySelectorAll('.q-ans input')];
     const btn = $('#submit');
@@ -263,13 +314,69 @@
     (inputs.find((x) => !x.value) || inputs[0])?.focus();
   }
 
+  // 밸런스 게임: 둘 중 하나 고르기
+  function drawBalanceWriting() {
+    const s = state;
+    const dkey = `qz-draft2-${s.track}-${s.round}`;
+    const pick = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(dkey) || '{}');
+      if (Date.now() - (saved.at || 0) < DRAFT_TTL) {
+        s.questions.forEach((q) => { const d = (saved.a || {})[q.no]; if (d && d.q === q.question && (d.v === 'A' || d.v === 'B')) pick[q.no] = d.v; });
+      }
+    } catch (e) { /* 무시 */ }
+    $('#sheet-area').innerHTML = `<div class="sheet">
+      <div class="sheet-head">${head()}</div>
+      ${s.questions.map((q) => `<div class="q-row bal-row">
+        <div class="q-no">${q.no}</div>
+        <div class="q-text"><div class="ql">${esc(q.question)}</div>
+          <div class="opts" role="radiogroup" aria-label="${esc(q.question)}">
+            ${['A', 'B'].map((k) => `<button type="button" class="opt ${pick[q.no] === k ? 'on' : ''}" role="radio" aria-checked="${pick[q.no] === k}" data-no="${q.no}" data-v="${k}">
+              <i>${k}</i>${esc(k === 'A' ? q.opt_a : q.opt_b)}</button>`).join('')}
+          </div></div>
+      </div>`).join('')}
+      <div class="sheet-foot"><button class="btn" id="submit">선택 제출</button><p class="say" id="say">정답은 없어요. 더 많은 친구가 고른 쪽이면 1점이에요.</p></div>
+    </div>`;
+    const save = () => {
+      const a = {};
+      s.questions.forEach((q) => { if (pick[q.no]) a[q.no] = { q: q.question, v: pick[q.no] }; });
+      try { localStorage.setItem(dkey, JSON.stringify({ at: Date.now(), a })); } catch (e) { /* 무시 */ }
+    };
+    $('#sheet-area').querySelectorAll('.opt').forEach((b) => {
+      b.onclick = () => {
+        pick[b.dataset.no] = b.dataset.v;
+        b.parentElement.querySelectorAll('.opt').forEach((x) => {
+          const on = x === b;
+          x.classList.toggle('on', on);
+          x.setAttribute('aria-checked', String(on));
+        });
+        save();
+        $('#say').textContent = '정답은 없어요. 더 많은 친구가 고른 쪽이면 1점이에요.';
+      };
+    });
+    $('#submit').onclick = async () => {
+      const left = s.questions.filter((q) => !pick[q.no]);
+      if (left.length) { $('#say').textContent = `${left.map((q) => q.no).join(', ')}번을 아직 고르지 않았어요.`; return; }
+      if (busy) return;
+      busy = true; $('#submit').disabled = true;
+      try {
+        await rpc('qz_submit', { p_token: token, p_track: s.track, p_round: s.round, p_answers: pick });
+        try { localStorage.removeItem(dkey); } catch (e) { /* 무시 */ }
+        await poll();
+      } catch (ex) { $('#say').textContent = ex.message; $('#submit').disabled = false; }
+      finally { busy = false; }
+    };
+  }
+
   function drawSubmitted() {
     const s = state;
     $('#sheet-area').innerHTML = `<div class="sheet">
       <div class="sheet-head">${head()}</div>
       ${(s.mine || []).map((q) => `<div class="q-row">
         <div class="q-no">${q.no}</div><div class="q-text"><span class="ql">${esc(q.question)}</span></div>
-        <div class="q-ans">${hand(q.answer)}</div></div>`).join('')}
+        <div class="q-ans">${s.kind === 'balance'
+          ? hand(q.answer === 'A' ? q.opt_a : q.answer === 'B' ? q.opt_b : '')
+          : hand(q.answer)}</div></div>`).join('')}
       <div class="sheet-foot"><p class="say" id="say"></p></div>
     </div>`;
   }
@@ -280,8 +387,25 @@
     const submitted = res.players.some((p) => p.name === me);
     const board = res.players.length > 1 ? `<div class="panel" style="margin-top:14px">
         <h2>이번 회차 점수</h2>
-        ${bars(res.players.map((p) => ({ label: p.name, value: p.score / res.rows.length, val: `${p.score}점`, me: p.name === me, tip: `${esc(p.name)}: ${res.rows.length}문제 중 ${p.score}개` })))}
+        ${bars(res.players.map((p) => ({ label: p.name, value: p.score / res.rows.length, val: `${p.score}점`, me: p.name === me,
+          tip: `${esc(p.name)}: ${res.rows.length}문제 중 ${p.score}개 ${s.kind === 'mind' ? '통함' : s.kind === 'balance' ? '다수파' : '정답'}` })))}
       </div>` : '';
+    if (!isQuiz()) {
+      const render2 = s.kind === 'mind' ? mindSheet : balanceSheet;
+      $('#sheet-area').innerHTML = render2(res, {
+        me, animate,
+        head: head(submitted ? '' : '<span>이번 회차는 참여하지 않았어요</span>'),
+        foot: `<button class="btn" id="ready" ${s.ready ? 'disabled' : ''}>${s.ready ? '기다리는 중' : '다음 회차'}</button><p class="say" id="say"></p>`,
+      }) + board;
+      const boardEl2 = $('#sheet-area .panel');
+      if (boardEl2) bindTips(boardEl2);
+      $('#ready').onclick = async () => {
+        $('#ready').disabled = true;
+        try { await rpc('qz_ready', { p_token: token, p_track: s.track }); await poll(); }
+        catch (ex) { $('#ready').disabled = false; $('#say').textContent = ex.message; }
+      };
+      return;
+    }
     const keep = { no: $('#rep-no')?.value, reason: $('#rep-reason')?.value || '', msg: $('#rep-msg')?.innerHTML || '' };
     $('#sheet-area').innerHTML = sheetResult(res, {
       me, animate, appeals: s.appeals || [], canAppeal: submitted, canVote: submitted,
@@ -399,10 +523,24 @@
   });
   $('#period').addEventListener('change', loadStats);
 
+  function syncSubtabs() {
+    const quiz = kindOf(statTrack) === 'quiz';
+    document.querySelectorAll('#stat-tabs button').forEach((b) => {
+      const st = b.dataset.st;
+      b.hidden = quiz ? st === 'pairs' : (st === 'wrong' || st === 'hard');
+      if (st === 'overall') b.textContent = W().rate;
+    });
+    if ($(`#stat-tabs button[data-st="${statTab}"]`).hidden) {
+      statTab = 'overall';
+      document.querySelectorAll('#stat-tabs button').forEach((x) => x.classList.toggle('on', x.dataset.st === 'overall'));
+    }
+  }
+
   async function loadStats() {
     if (!statTrack) statTrack = track;
     document.body.dataset.track = statTrack;
     drawStatRooms();
+    syncSubtabs();
     $('#stats-area').innerHTML = '<div class="panel"><p class="lead">불러오는 중이에요.</p></div>';
     try {
       stats = await rpc('qz_stats', { p_token: token, p_track: statTrack, p_period: $('#period').value });
@@ -414,6 +552,12 @@
   }
 
   const pct = (c, t) => (t ? `${(c * 100 / t).toFixed(1)}%` : '-');
+  const WORD = {
+    quiz: { rate: '정답률', title: '정답률 순위', lead: '맞힌 문항 수를 푼 문항 수로 나눈 값이에요. 관리자가 바꾼 판정도 반영돼요.', unit: '맞힘', cat: '분야별 정답률', catLead: '칸이 진할수록 잘 맞힌 분야예요.' },
+    mind: { rate: '통한 비율', title: '통한 비율 순위', lead: '다른 친구와 같은 답을 쓴 비율이에요.', unit: '통함', cat: '분야별 통한 비율', catLead: '칸이 진할수록 친구들과 잘 통한 분야예요.' },
+    balance: { rate: '다수파 비율', title: '다수파 비율 순위', lead: '더 많은 친구가 고른 쪽을 고른 비율이에요. 높을수록 무난한 취향이에요.', unit: '다수파', cat: '분야별 다수파 비율', catLead: '칸이 진할수록 그 분야에서 다수와 같은 선택을 했어요.' },
+  };
+  const W = () => WORD[kindOf(statTrack)] || WORD.quiz;
   const ranked = () => stats.overall.map((o) => o.name);
   const byName = () => [...ranked()].sort((a, b) => a.localeCompare(b, 'ko'));  // 색은 이름 순서로 고정
   const cats = () => {
@@ -431,7 +575,7 @@
       area.innerHTML = '<div class="panel"><h2>아직 채점된 회차가 없어요</h2><p class="lead">이 방에서 회차를 하나 끝내면 여기에 그래프가 생겨요.</p></div>';
       return;
     }
-    ({ overall: drawOverall, cats: drawCats, rounds: drawRounds, wrong: drawWrong, hard: drawHard })[statTab](area);
+    ({ overall: drawOverall, cats: drawCats, rounds: drawRounds, wrong: drawWrong, hard: drawHard, pairs: drawPairs })[statTab](area);
   }
 
   function drawOverall(area) {
@@ -440,13 +584,13 @@
     const most = [...o].sort((a, b) => b.firsts - a.firsts)[0];
     const maxRounds = Math.max(...o.map((x) => x.rounds));
     area.innerHTML = `<div class="panel">
-      <h2>정답률 순위</h2><p class="lead">맞힌 문항 수를 푼 문항 수로 나눈 값이에요. 관리자가 바꾼 판정도 반영돼요.</p>
+      <h2>${W().title}</h2><p class="lead">${W().lead}</p>
       ${bars(o.map((p) => ({
         label: p.name, value: p.rate / 100, val: `${p.rate.toFixed(1)}%`, sub: `${p.correct}/${p.total}`, me: p.name === me,
         tip: `${esc(p.name)}<br>참여 ${p.rounds}회차, 최고 ${p.best}점, 회차 1위 ${p.firsts}번`,
       })))}
       <div class="kpis">
-        <div class="kpi"><small>정답률 1위</small><b>${esc(top.name)}</b> ${top.rate.toFixed(1)}%</div>
+        <div class="kpi"><small>${W().rate} 1위</small><b>${esc(top.name)}</b> ${top.rate.toFixed(1)}%</div>
         <div class="kpi"><small>회차 1위를 가장 많이 한 사람</small><b>${esc(most.name)}</b> ${most.firsts}번</div>
         <div class="kpi"><small>채점된 회차</small><b>${stats.rounds.length}</b>회차</div>
       </div></div>
@@ -465,11 +609,11 @@
         if (!c) return '<td class="none">-</td>';
         const v = c.correct / c.total;
         const col = heatColor(v, statTrack);
-        return `<td style="background:${col.bg};color:${col.fg}" data-tip="${esc(`${esc(ns[i])}, ${esc(cat)}<br>${c.total}문제 중 ${c.correct}개 (${pct(c.correct, c.total)})`)}">${Math.round(v * 100)}</td>`;
+        return `<td style="background:${col.bg};color:${col.fg}" data-tip="${esc(`${esc(ns[i])}, ${esc(cat)}<br>${c.total}문제 중 ${c.correct}개 ${W().unit} (${pct(c.correct, c.total)})`)}">${Math.round(v * 100)}</td>`;
       }).join('')}</tr>`;
     }).join('');
     area.innerHTML = `<div class="panel">
-      <h2>분야별 정답률</h2><p class="lead">칸이 진할수록 잘 맞힌 분야예요. 숫자는 정답률(%)이고, 칸에 마우스를 올리면 문제 수가 보여요.</p>
+      <h2>${W().cat}</h2><p class="lead">${W().catLead} 숫자는 %이고, 칸에 마우스를 올리면 문제 수가 보여요.</p>
       <div style="overflow-x:auto"><table class="heat">
         <thead><tr><th></th>${ns.map((n) => `<th scope="col">${esc(n)}</th>`).join('')}</tr></thead>
         <tbody>${rows}</tbody></table></div>
@@ -489,11 +633,13 @@
       d.innerHTML = '<p class="lead">불러오는 중이에요.</p>';
       try {
         const res = await rpc('qz_round_detail', { p_token: token, p_track: statTrack, p_round: round });
-        d.innerHTML = sheetResult(res, { me, head: `<h1 class="subject">${round}회차 답안지</h1>` });
+        const k = kindOf(statTrack);
+        const fn = k === 'mind' ? QZ.mindSheet : k === 'balance' ? QZ.balanceSheet : sheetResult;
+        d.innerHTML = fn(res, { me, head: `<h1 class="subject">${round}회차 답안지</h1>` });
         d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       } catch (ex) { d.innerHTML = `<p class="err">${esc(ex.message)}</p>`; }
     };
-    lineChart($('#line'), stats.rounds, ns, { maxY: 10, off: lineOff, onPick: pick });
+    lineChart($('#line'), stats.rounds, ns, { maxY: kindOf(statTrack) === 'quiz' ? 10 : 5, off: lineOff, onPick: pick });
     $('#as-table').onclick = () => {
       const t = $('#round-table');
       t.hidden = !t.hidden;
@@ -537,6 +683,39 @@
             <div class="qa">${hand(w.mine)}<span class="ans">정답 ${esc(w.answer)}</span></div></div>
         </div>`).join('');
     } catch (ex) { $('#w-bars').innerHTML = `<p class="err">${esc(ex.message)}</p>`; }
+  }
+
+  // 궁합: 두 사람이 같은 답을 고른 비율
+  async function drawPairs(area) {
+    area.innerHTML = '<div class="panel"><p class="lead">불러오는 중이에요.</p></div>';
+    let pairs = [];
+    try { pairs = await rpc('qz_pairs', { p_token: token, p_track: statTrack, p_period: $('#period').value }); }
+    catch (ex) { area.innerHTML = `<div class="panel"><p class="err">${esc(ex.message)}</p></div>`; return; }
+    if (statTab !== 'pairs') return;
+    if (!pairs.length) { area.innerHTML = '<div class="panel"><h2>아직 궁합을 볼 수 없어요</h2><p class="lead">두 명 이상이 같은 회차를 끝내면 궁합이 생겨요.</p></div>'; return; }
+    const ns = byName();
+    const find = (a, b) => pairs.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
+    const what = kindOf(statTrack) === 'mind' ? '같은 답을 쓴' : '같은 쪽을 고른';
+    const top = pairs.slice(0, 5);
+    const mine = pairs.filter((p) => p.a === me || p.b === me);
+    const best = mine[0];
+    area.innerHTML = `<div class="panel">
+      <h2>우리 궁합</h2><p class="lead">두 사람이 함께 한 질문 중 ${what} 비율이에요. 칸이 진할수록 잘 통해요.</p>
+      ${best ? `<div class="kpis" style="margin:0 0 18px"><div class="kpi"><small>나와 가장 잘 통하는 친구</small><b>${esc(best.a === me ? best.b : best.a)}</b> ${pct(best.same, best.total)}</div></div>` : ''}
+      <div style="overflow-x:auto"><table class="heat">
+        <thead><tr><th></th>${ns.map((n) => `<th scope="col">${esc(n)}</th>`).join('')}</tr></thead>
+        <tbody>${ns.map((a) => `<tr><th scope="row">${esc(a)}</th>${ns.map((b) => {
+          if (a === b) return '<td class="none">-</td>';
+          const p = find(a, b);
+          if (!p) return '<td class="none">-</td>';
+          const v = p.same / p.total;
+          const col = heatColor(v, statTrack);
+          return `<td style="background:${col.bg};color:${col.fg}" data-tip="${esc(`${esc(a)} · ${esc(b)}<br>${p.total}문제 중 ${p.same}개 같음`)}">${Math.round(v * 100)}</td>`;
+        }).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="heat-legend">0%<i></i>100%</div></div>
+      <div class="panel"><h2>가장 잘 통하는 짝</h2>
+      ${bars(top.map((p) => ({ label: `${p.a} · ${p.b}`, value: p.same / p.total, val: pct(p.same, p.total), sub: `${p.same}/${p.total}`,
+        me: p.a === me || p.b === me, tip: `${esc(p.a)} · ${esc(p.b)}: ${p.total}문제 중 ${p.same}개 같음` })))}</div>`;
   }
 
   function drawHard(area) {

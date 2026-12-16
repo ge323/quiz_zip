@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body data-track="general">
   <header class="top">
@@ -34,8 +34,16 @@
     </div>
   </main>
 
+  <!-- 우정: 게임 고르기 -->
+  <main id="friend" class="page" hidden>
+    <h1 class="friend-title">우정</h1>
+    <p class="friend-lead">정답 없는 게임이에요. 친구들과 얼마나 통하는지 알아봐요.</p>
+    <div class="game-cards" id="game-cards"></div>
+  </main>
+
   <!-- 퀴즈 방 -->
   <main id="room" class="page" hidden>
+    <button class="link room-back" id="room-back" type="button" hidden>← 우정 게임 고르기</button>
     <div id="sheet-area"></div>
     <div class="people" id="people"></div>
     <p class="people-note">이 방에 있는 사람이 모두 제출하면 채점돼요. 2분 넘게 연결이 없으면 기다리지 않아요.</p>
@@ -57,14 +65,15 @@
       <button data-st="rounds">회차별</button>
       <button data-st="wrong">오답 노트</button>
       <button data-st="hard">어려운 문제</button>
+      <button data-st="pairs" hidden>궁합</button>
     </nav>
     <div id="stats-area"></div>
   </main>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="config.js?v=8"></script>
-  <script src="common.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="config.js?v=9"></script>
+  <script src="common.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
