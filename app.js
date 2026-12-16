@@ -100,7 +100,9 @@
       const t = r.online ? ({ answering: '그리는 중', result: '정답 공개' }[r.status] || '대기 중') : '대기 중';
       return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${t}`;
     }
-    const s = { idle: '시작 전', answering: `${r.round}회차 푸는 중`, result: `${r.round}회차 채점`, finished: '모두 풀었어요' }[r.status];
+    // 방에 아무도 없으면 '푸는 중'·'채점' 대신 '준비 중'
+    const s = !r.online && (r.status === 'answering' || r.status === 'result') ? `${r.round}회차 준비 중`
+      : { idle: '시작 전', answering: `${r.round}회차 푸는 중`, result: `${r.round}회차 채점`, finished: '모두 풀었어요' }[r.status];
     return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${s}`;
   }
 
@@ -569,7 +571,8 @@
   }
 
   async function loadStats() {
-    if (!statTrack || kindOf(statTrack) === 'draw') statTrack = kindOf(track) === 'draw' ? 'general' : track;
+    const notStat = (t) => kindOf(t) === 'draw';
+    if (!statTrack || notStat(statTrack)) statTrack = notStat(track) ? 'general' : track;
     document.body.dataset.track = statTrack;
     drawStatRooms();
     syncSubtabs();

@@ -505,3 +505,4 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 @media (prefers-reduced-motion: reduce) { .react-pop { animation: react-fade 2.4s linear forwards; bottom: 40%; } }
 @keyframes react-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-width: 640px) { .react { padding: 6px 11px; font-size: 13px; } .react-pop b { font-size: 15px; } }
+
