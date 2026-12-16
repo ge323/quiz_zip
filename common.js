@@ -118,17 +118,37 @@ const QZ = (() => {
       });
       const list = Object.entries(groups).sort((a, b) => (a[0] === '__blank') - (b[0] === '__blank') || b[1].length - a[1].length);
       const myCell = me ? r.cells.find((c) => c.name === me) : null;
+      const aps = (opts.appeals || []).filter((a) => a.no === r.no);
+      const myOpen = aps.some((a) => a.name === me && a.status === 'open');
+      // 내 답이 있고 투표 중인 게 없으면, 다른 답 묶음에 '내 답과 같아요' 버튼
+      const canSame = opts.canAppeal && myCell && (myCell.answer || '').trim() && !myOpen;
       const chips = list.map(([k, cs]) => {
         const isMine = cs.some((c) => c.name === me);
-        const shown = k === '__blank' ? '<span class="blank">빈칸</span>' : hand(cs[0].answer);
+        const shown = k === '__blank' ? '<span class="blank">빈칸</span>' : cs.map((c) => c.answer.trim())
+          .filter((v, j, arr) => arr.indexOf(v) === j).slice(0, 3).map(hand).join('<span class="grp-sep">=</span>');
+        const same = canSame && !isMine && k !== '__blank'
+          ? `<button class="sbtn same-btn" type="button" data-no="${r.no}" data-target="${esc(k)}">내 답과 같은 뜻이에요</button>` : '';
         return `<div class="grp ${cs.length > 1 && k !== '__blank' ? 'match' : ''} ${isMine ? 'mine' : ''}">
           <div class="grp-top">${shown}${cs.length > 1 && k !== '__blank' ? `<span class="cnt">${cs.length}명</span>` : ''}</div>
-          <div class="grp-who">${cs.map((c) => esc(c.name)).join(', ')}</div></div>`;
+          <div class="grp-who">${cs.map((c) => esc(c.name)).join(', ')}</div>${same}</div>`;
+      }).join('');
+      const apHtml = aps.map((a) => {
+        const who = a.name === me ? '내 답' : `${esc(a.name)}님의 답`;
+        const pair = `${hand(a.answer)}<span class="grp-sep">=</span>${hand(a.target_answer || '')}`;
+        if (a.status === 'accepted') return `<div class="appeal done">${who} ${pair}: ${a.decided_by === 'admin' ? '관리자가' : '투표로'} 같은 답으로 인정했어요</div>`;
+        if (a.status === 'rejected') return `<div class="appeal done">${who} ${pair}: 다른 답으로 남았어요</div>`;
+        const canVote = opts.canVote && a.name !== me && a.my_vote == null;
+        const voted = a.my_vote == null ? '' : `<span class="tag">내 표: ${a.my_vote ? '같은 답' : '아니요'}</span>`;
+        return `<div class="appeal">
+          <div>${who} ${pair}${a.name === me ? ', 같은 답으로 쳐 달라고 올렸어요' : ', 같은 답으로 칠까요?'}</div>
+          <div class="row">${canVote ? `<button class="sbtn vote-btn" data-id="${a.id}" data-agree="true">같은 답</button>
+            <button class="sbtn vote-btn" data-id="${a.id}" data-agree="false">아니요</button>` : ''}
+            <span class="tag">찬성 ${a.agree}, 반대 ${a.disagree}. ${a.need}표가 필요해요</span>${voted}</div></div>`;
       }).join('');
       return `<div class="q-row" data-qno="${r.no}">
         <div class="q-no"><span>${r.no}</span>${myCell && myCell.ok ? `<svg class="marks ${opts.animate ? 'draw' : ''}" style="--i:${i}" viewBox="0 0 56 52" preserveAspectRatio="none" aria-hidden="true"><path d="${CIRCLE}"/></svg>` : ''}</div>
         <div class="q-text"><div class="ql">${esc(r.question)}</div>
-          <div class="groups">${chips}</div></div></div>`;
+          <div class="groups">${chips}</div>${apHtml}</div></div>`;
     }).join('');
     return `<div class="sheet result">
       <div class="sheet-head">${opts.head || ''}${mine ? scoreBlock(mine.score, total, opts.animate, '통한 답') : ''}</div>

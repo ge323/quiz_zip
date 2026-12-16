@@ -145,9 +145,9 @@
         <thead><tr><th>문제</th><th>정답</th><th>낸 답</th><th>투표</th><th></th></tr></thead>
         <tbody>${opens.map((a) => `<tr>
           <td><b>${esc(a.room)} ${a.round}회차 ${a.no}번</b><br><span class="ql">${esc(a.question)}</span></td>
-          <td>${esc(a.answer)}</td><td>${esc(a.by)}: ${hand(a.mine)}</td>
+          <td>${a.kind === 'mind' ? `같은 답으로: ${hand(a.target_answer || '')}` : esc(a.answer)}</td><td>${esc(a.by)}: ${hand(a.mine)}</td>
           <td>찬성 ${a.agree}, 반대 ${a.disagree} (${a.voters}명 중)</td>
-          <td><div class="row"><button class="sbtn" data-ap="${a.id}" data-ok="true">정답 인정</button>
+          <td><div class="row"><button class="sbtn" data-ap="${a.id}" data-ok="true">${a.kind === 'mind' ? '같은 답 인정' : '정답 인정'}</button>
             <button class="sbtn" data-ap="${a.id}" data-ok="false">인정 안 함</button></div></td></tr>`).join('')}</tbody></table></div>`
         : '<p class="lead">결정을 기다리는 이의 제기가 없어요.</p>';
     });

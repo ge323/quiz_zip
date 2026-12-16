@@ -208,7 +208,7 @@
     $('#people').innerHTML = s.players.map((p) => `<span class="person" data-s="${esc(p.state)}">
       <span class="dot"></span>${esc(p.name)}${p.name === me ? ' (나)' : ''} <small>${esc(p.state)}</small></span>`).join('');
 
-    const key = [s.track, s.status, s.round, s.submitted, s.excluded, s.ready].join('|');
+    const key = [s.track, s.status, s.round, s.submitted, s.excluded, s.ready, s.note || ''].join('|');
     // 결과 화면에서 점수나 이의 제기가 바뀌면 답안지만 다시 그리기 (펜 애니메이션 없이)
     const rkey = s.status === 'result' ? JSON.stringify([s.result.players, s.appeals]) : '';
     if (key === viewKey && rkey !== resultKey && s.status === 'result') { resultKey = rkey; drawResult(false); }
@@ -217,7 +217,7 @@
       const before = viewKey;
       viewKey = key;
       const area = $('#sheet-area');
-      if (s.status === 'idle') area.innerHTML = empty('아직 시작 전이에요', '관리자가 회차를 시작하면 여기에 문제가 나와요.');
+      if (s.status === 'idle') area.innerHTML = empty(s.note ? '이 회차는 다시 해요' : '아직 시작 전이에요', s.note || '관리자가 회차를 시작하면 여기에 문제가 나와요.');
       else if (s.status === 'finished') area.innerHTML = empty('준비된 회차를 모두 풀었어요', '기록 탭에서 지금까지의 점수를 볼 수 있어요.');
       else if (s.status === 'answering' && s.excluded) area.innerHTML = empty('이번 회차는 쉬어 가요', '관리자가 이번 회차에서 제외했어요. 다음 회차부터 함께해요.');
       else if (s.status === 'answering' && !s.submitted) drawWriting();
@@ -406,12 +406,27 @@
     if (!isQuiz()) {
       const render2 = s.kind === 'mind' ? mindSheet : balanceSheet;
       $('#sheet-area').innerHTML = render2(res, {
-        me, animate,
+        me, animate, appeals: s.appeals || [], canAppeal: submitted, canVote: submitted,
         head: head(submitted ? '' : '<span>이번 회차는 참여하지 않았어요</span>'),
         foot: `<button class="btn" id="ready" ${s.ready ? 'disabled' : ''}>${s.ready ? '기다리는 중' : '다음 회차'}</button><p class="say" id="say"></p>`,
       }) + board;
       const boardEl2 = $('#sheet-area .panel');
       if (boardEl2) bindTips(boardEl2);
+      $('#sheet-area .result').onclick = async (e) => {
+        const sm = e.target.closest('.same-btn');
+        const vt = e.target.closest('.vote-btn');
+        if (!sm && !vt) return;
+        const btn = sm || vt;
+        btn.disabled = true;
+        try {
+          if (sm) await rpc('qz_appeal_same', { p_token: token, p_track: s.track, p_no: +sm.dataset.no, p_target: sm.dataset.target });
+          else await rpc('qz_vote', { p_token: token, p_appeal: +vt.dataset.id, p_agree: vt.dataset.agree === 'true' });
+          await poll();
+        } catch (ex) {
+          btn.disabled = false;
+          btn.insertAdjacentHTML('afterend', `<span class="err" style="margin-left:8px">${esc(ex.message)}</span>`);
+        }
+      };
       $('#ready').onclick = async () => {
         $('#ready').disabled = true;
         try { await rpc('qz_ready', { p_token: token, p_track: s.track }); await poll(); }
@@ -500,10 +515,14 @@
       const before = seen[k];
       if (before === a.status) return;
       seen[k] = a.status;
+      const same = a.target_answer != null;
       if (a.name !== me && a.status === 'open' && !before) {
-        toast(`<b>${esc(a.name)}</b>님이 ${a.no}번 문제에 이의 제기를 보냈어요`, a.no);
+        toast(same ? `<b>${esc(a.name)}</b>님이 ${a.no}번 답을 '${esc(a.target_answer)}'와 같은 답으로 쳐 달라고 했어요`
+          : `<b>${esc(a.name)}</b>님이 ${a.no}번 문제에 이의 제기를 보냈어요`, a.no);
       } else if (a.name === me && a.status !== 'open' && before === 'open') {
-        toast(a.status === 'accepted' ? `${a.no}번 내 답이 정답으로 인정됐어요` : `${a.no}번 내 이의 제기는 인정되지 않았어요`, a.no);
+        toast(same
+          ? (a.status === 'accepted' ? `${a.no}번 내 답이 '${esc(a.target_answer)}'와 같은 답으로 인정됐어요` : `${a.no}번 내 답은 다른 답으로 남았어요`)
+          : (a.status === 'accepted' ? `${a.no}번 내 답이 정답으로 인정됐어요` : `${a.no}번 내 이의 제기는 인정되지 않았어요`), a.no);
       }
     });
     try { sessionStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch (e) { /* 알림 기록 저장 실패는 무시 */ }

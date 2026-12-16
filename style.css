@@ -470,3 +470,8 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .seat { min-height: 64px; padding: 8px 10px; }
 }
+
+/* 이심전심: 같은 답 묶기 */
+.grp-top .grp-sep { color: var(--pencil); font-size: 13px; margin: 0 -2px; }
+.appeal .grp-sep { color: var(--pencil); margin: 0 4px; }
+.same-btn { display: block; margin-top: 6px; font-size: 12px; }
