@@ -89,10 +89,10 @@ const QZWord = (() => {
     }
     // 친구들 실시간 (내가 끝나기 전에는 단어를 가려요)
     const feed = s.feed || [];
-    const feedHtml = `<h3>친구들 실시간</h3>${feed.length ? `<ul class="w-feed">${feed.map((f) => {
+    const feedHtml = `<h3>친구들 실시간</h3>${feed.length && !(s.solved || s.gave_up) ? '<p class="w-feed-note">친구가 쓴 단어는 내가 맞히거나 포기하면 보여요.</p>' : ''}${feed.length ? `<ul class="w-feed">${feed.map((f) => {
         const fresh = feedReady && !seenFeed.has(f.id);
         return `<li class="${fresh ? 'fresh' : ''}"><b>${esc(f.name)}</b>
-          <span class="w-feed-word">${f.word ? esc(f.word) : '□□'}</span>
+          <span class="w-feed-word ${f.word ? '' : 'hidden-word'}">${f.word ? esc(f.word) : '(숨김)'}</span>
           <span class="w-feed-num">${f.rank === 0 ? '<span class="ok-msg">정답!</span>' : `${f.sim} · ${f.rank ? `${f.rank}위` : '1000위 밖'}`}</span>
           <small>${ago(f.ago)}</small></li>`;
       }).join('')}</ul>` : '<p class="w-empty" style="margin:6px 0 14px">아직 친구가 추측하지 않았어요.</p>'}`;

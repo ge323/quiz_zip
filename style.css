@@ -573,3 +573,15 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 @media (prefers-reduced-motion: reduce) { .w-feed li.fresh { animation: none; background: var(--sheet-tint); } }
 .w-rank { white-space: nowrap; }
 @media (max-width: 760px) { .w-table .w-who { width: auto; } .w-bar { width: 36px; } }
+.w-feed-note { margin: 2px 0 4px; font-size: 11px; color: var(--faint); }
+.w-feed-word.hidden-word { color: var(--faint); font-size: 12px; letter-spacing: 0; }
+/* 화면 아래 빈 공간이 길지 않게: 오늘의 단어 화면을 창 높이에 맞춰 채우기 */
+.word-page { min-height: calc(100dvh - 140px); grid-template-rows: 1fr auto; align-items: stretch; }
+.word-sheet, .word-side { display: flex; flex-direction: column; }
+#word-table { flex: 1; }
+@media (max-width: 760px) {
+  .word-page { grid-template-rows: auto 1fr auto; }
+  .word-sheet { min-height: 0; }
+}
+.word-page { min-height: calc(100dvh - 86px); padding-bottom: 20px; }
+@media (max-width: 760px) { .word-page { min-height: calc(100dvh - 118px); padding-bottom: 12px; } }
