@@ -95,7 +95,7 @@
 
   function render() {
     const room = st.rooms.find((r) => r.track === track) || {};
-    $('#rooms').innerHTML = st.rooms.filter((r) => r.kind !== 'draw' && r.kind !== 'lobby').map((r) => `<button class="room ${r.track === track ? 'on' : ''}" data-track="${r.track}">
+    $('#rooms').innerHTML = st.rooms.filter((r) => !['draw', 'lobby', 'semantle'].includes(r.kind)).map((r) => `<button class="room ${r.track === track ? 'on' : ''}" data-track="${r.track}">
       <b>${esc(r.name)}</b><small>${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${r.round ? `${r.round}회차 ` : ''}${STATUS[r.status]}</small></button>`).join('');
     $('#room-title').textContent = `${room.name} 방 진행`;
 
@@ -115,7 +115,8 @@
     draw('players', st.players, () => {
       $('#players').innerHTML = st.players.map((p) => `<tr>
         <td>${esc(p.name)}</td><td class="lead" style="margin:0">${esc(p.ip || '-')}</td><td>${esc(p.state)}</td>
-        <td>${p.excluded ? '' : `<button class="sbtn" data-ex="${esc(p.name)}">이번 회차 제외</button>`}</td></tr>`).join('')
+        <td>${p.excluded ? `<button class="sbtn" data-unex="${esc(p.name)}">제외 풀기</button>` : `<button class="sbtn" data-ex="${esc(p.name)}">이번 회차 제외</button>`}</td></tr>`).join('')
+        + (st.players.filter((p) => p.excluded).length > 1 ? '<tr><td colspan="4"><button class="sbtn" data-unex-all="1">제외된 사람 모두 풀기</button></td></tr>' : '')
         || '<tr><td colspan="4" class="lead">이 방에 들어온 사람이 없어요.</td></tr>';
     });
 
@@ -183,6 +184,9 @@
   $('#players').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ex]');
     if (b) act('qz_admin_exclude', { p_track: track, p_name: b.dataset.ex });
+    const u = e.target.closest('[data-unex]');
+    if (u) act('qz_admin_unexclude', { p_track: track, p_name: u.dataset.unex });
+    if (e.target.closest('[data-unex-all]')) act('qz_admin_unexclude', { p_track: track, p_name: null });
   });
 
   $('#result').addEventListener('click', (e) => {

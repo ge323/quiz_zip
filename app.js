@@ -81,12 +81,18 @@
     $('#friend').hidden = view !== 'friend';
     if (view === 'friend') document.body.dataset.track = 'mind';
     const isDraw = view === 'room' && kindOf(track) === 'draw';
+    const isWord = view === 'room' && kindOf(track) === 'semantle';
     $('#draw').hidden = !isDraw;
+    $('#word').hidden = !isWord;
+    if (isWord) $('#room').hidden = true;
+    if (!isWord) QZWord.exit();
     if (isDraw) { $('#room').hidden = true; document.body.dataset.track = 'mind'; }
     if (!isDraw) QZDraw.exit();
     drawRooms();
     clearTimeout(timer);
-    if (isDraw) {
+    if (isWord) {
+      QZWord.enter({ token, me, onRooms: (r) => { rooms = r; drawRooms(); } });
+    } else if (isDraw) {
       QZDraw.enter({ token, me, onRooms: (r) => { rooms = r; drawRooms(); } });
     } else if (view === 'room') {
       viewKey = ''; state = null;
@@ -99,6 +105,7 @@
   }
 
   function roomLabel(r) {
+    if (r.kind === 'semantle') return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}하루 한 단어`;
     if (r.kind === 'draw') {
       const t = r.online ? ({ answering: '그리는 중', result: '정답 공개' }[r.status] || '대기 중') : '대기 중';
       return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${t}`;
@@ -195,7 +202,7 @@
         rpc('qz_leave', { p_token: token, p_track: myTrack }).catch(() => {});
         return;
       }
-      if (s.kind === 'draw') { rooms = s.rooms; go('room', myTrack); return; }
+      if (s.kind === 'draw' || s.kind === 'semantle') { rooms = s.rooms; go('room', myTrack); return; }
       // 방에 들어온 순간 채점 상태인데 다른 사람이 아무도 없으면, 지난 채점 결과 대신 준비 화면
       if (!state) {
         const others = ((s.rooms.find((r) => r.track === s.track) || {}).online || 1) - 1;
@@ -213,7 +220,7 @@
     }
     if (view === 'room') timer = setTimeout(poll, document.hidden ? 10000 : 3000);
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && token && view === 'room' && kindOf(track) !== 'draw') poll(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token && view === 'room' && !['draw', 'semantle'].includes(kindOf(track))) poll(); });
 
   const roomName = () => (rooms.find((r) => r.track === track) || {}).name || '';
 
@@ -585,7 +592,7 @@
   const lineOff = [];
 
   function drawStatRooms() {
-    const list = (rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }]).filter((r) => r.kind !== 'draw' && r.kind !== 'lobby');
+    const list = (rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }]).filter((r) => !['draw', 'lobby', 'semantle'].includes(r.kind));
     $('#stat-room').innerHTML = list.map((r) => `<button data-t="${r.track}" class="${r.track === statTrack ? 'on' : ''}">${esc(r.name)}</button>`).join('');
   }
   $('#stat-room').addEventListener('click', (e) => {
@@ -617,7 +624,7 @@
   }
 
   async function loadStats() {
-    const notStat = (t) => ['draw', 'lobby'].includes(kindOf(t));
+    const notStat = (t) => ['draw', 'lobby', 'semantle'].includes(kindOf(t));
     if (!statTrack || notStat(statTrack)) statTrack = notStat(track) ? 'general' : track;
     document.body.dataset.track = statTrack;
     drawStatRooms();

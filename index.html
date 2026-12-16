@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body data-track="general">
   <header class="top">
@@ -76,6 +76,24 @@
     </div>
   </main>
 
+  <!-- 오늘의 단어 -->
+  <main id="word" class="page word-page" hidden>
+    <section class="word-sheet">
+      <div id="word-head"></div>
+      <form class="guess-form word-form" id="word-form" autocomplete="off">
+        <input id="word-input" maxlength="20" autocomplete="off" spellcheck="false" aria-label="추측할 단어" placeholder="단어를 써 보세요">
+        <button class="btn" id="word-send" type="submit">추측하기</button>
+        <button class="sbtn chain-give" id="word-give" type="button" hidden>포기</button>
+      </form>
+      <p class="say" id="word-say" role="status"></p>
+      <div class="word-end" id="word-end" hidden></div>
+      <div id="word-table"></div>
+      <div class="chain-alert" id="word-alert" role="alert" hidden></div>
+    </section>
+    <aside class="word-side" id="word-friends"></aside>
+    <p class="w-credit">유사도는 fastText 한국어 단어 벡터(Facebook AI Research, CC BY-SA 3.0)로 계산했어요.</p>
+  </main>
+
   <!-- 퀴즈 방 -->
   <main id="room" class="page" hidden>
     <button class="link room-back" id="room-back" type="button" hidden>← 우정 게임 고르기</button>
@@ -107,9 +125,10 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="config.js?v=24"></script>
-  <script src="common.js?v=24"></script>
-  <script src="draw.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="config.js?v=26"></script>
+  <script src="common.js?v=26"></script>
+  <script src="draw.js?v=26"></script>
+  <script src="word.js?v=26"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>
