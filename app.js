@@ -16,6 +16,7 @@
   let rooms = [];
   let state = null;
   let viewKey = '';
+  let readyMode = null;   // '방|회차': 혼자 들어온 채점 방은 준비 화면으로
   let timer = null;
   let busy = false;
   let resultKey = '';
@@ -101,7 +102,9 @@
       return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${t}`;
     }
     // 방에 아무도 없으면 '푸는 중'·'채점' 대신 '준비 중'
-    const s = !r.online && (r.status === 'answering' || r.status === 'result') ? `${r.round}회차 준비 중`
+    const here = view === 'room' && r.track === track ? 1 : 0;   // 내가 있는 방이면 나는 빼고 세기
+    const s = r.online - here <= 0 && r.status === 'result' ? '다음 회차 준비 중'
+      : !r.online && r.status === 'answering' ? `${r.round}회차 준비 중`
       : { idle: '시작 전', answering: `${r.round}회차 푸는 중`, result: `${r.round}회차 채점`, finished: '모두 풀었어요' }[r.status];
     return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${s}`;
   }
@@ -167,8 +170,17 @@
     const myTrack = track;
     try {
       const s = await rpc('qz_state', { p_token: token, p_track: myTrack });
-      if (view !== 'room' || track !== myTrack) return;
+      // 다른 방으로 옮긴 뒤 늦게 도착한 응답: 그 방에 '접속 중'으로 다시 찍혔으니 한 번 더 나가기
+      if (view !== 'room' || track !== myTrack) {
+        rpc('qz_leave', { p_token: token, p_track: myTrack }).catch(() => {});
+        return;
+      }
       if (s.kind === 'draw') { rooms = s.rooms; go('room', myTrack); return; }
+      // 방에 들어온 순간 채점 상태인데 다른 사람이 아무도 없으면, 지난 채점 결과 대신 준비 화면
+      if (!state) {
+        const others = ((s.rooms.find((r) => r.track === s.track) || {}).online || 1) - 1;
+        readyMode = s.status === 'result' && others <= 0 ? `${s.track}|${s.round}` : null;
+      }
       state = s;
       rooms = s.rooms;
       $('#room-back').hidden = !s.grp;
@@ -210,10 +222,11 @@
     $('#people').innerHTML = s.players.map((p) => `<span class="person" data-s="${esc(p.state)}">
       <span class="dot"></span>${esc(p.name)}${p.name === me ? ' (나)' : ''} <small>${esc(p.state)}</small></span>`).join('');
 
-    const key = [s.track, s.status, s.round, s.submitted, s.excluded, s.ready, s.note || ''].join('|');
+    const isReady = s.status === 'result' && readyMode === `${s.track}|${s.round}`;
+    const key = [s.track, s.status, s.round, s.submitted, s.excluded, s.ready, s.note || '', isReady].join('|');
     // 결과 화면에서 점수나 이의 제기가 바뀌면 답안지만 다시 그리기 (펜 애니메이션 없이)
     const rkey = s.status === 'result' ? JSON.stringify([s.result.players, s.appeals]) : '';
-    if (key === viewKey && rkey !== resultKey && s.status === 'result') { resultKey = rkey; drawResult(false); }
+    if (key === viewKey && rkey !== resultKey && s.status === 'result' && !isReady) { resultKey = rkey; drawResult(false); }
     if (key !== viewKey) {
       resultKey = rkey;
       const before = viewKey;
@@ -224,14 +237,27 @@
       else if (s.status === 'answering' && s.excluded) area.innerHTML = empty('이번 회차는 쉬어 가요', '관리자가 이번 회차에서 제외했어요. 다음 회차부터 함께해요.');
       else if (s.status === 'answering' && !s.submitted) drawWriting();
       else if (s.status === 'answering') drawSubmitted();
+      else if (isReady) area.innerHTML = `<div class="sheet"><div class="empty">
+          <h2>${s.round}회차는 끝났어요</h2>
+          <p>지난 채점 결과는 기록 탭에서 볼 수 있어요. 다음 회차를 시작할까요?</p>
+          <button class="btn" id="ready" ${s.ready ? 'disabled' : ''}>${s.ready ? '기다리는 중' : '다음 회차 시작'}</button>
+          <p class="say" id="say"></p></div></div>`;
       else if (s.status === 'result') drawResult(!before.includes('|result|'));
+      if (isReady) {
+        $('#ready').onclick = async () => {
+          $('#ready').disabled = true;
+          try { await rpc('qz_ready', { p_token: token, p_track: s.track }); await poll(); }
+          catch (ex) { $('#ready').disabled = false; $('#say').textContent = ex.message; }
+        };
+      }
     }
     const c = counts();
     const count = $('#count');
     if (count) count.innerHTML = s.status === 'answering' ? `제출<b>${c.sub} / ${c.all}명</b>` : '';
     const say = $('#say');
     if (say && s.status === 'answering' && s.submitted) say.textContent = `제출했어요. 다른 사람을 기다리는 중이에요. (${c.sub}/${c.all}명 제출)`;
-    if (say && s.status === 'result') {
+    if (say && s.status === 'result' && isReady) say.textContent = s.ready ? `다른 사람을 기다리는 중이에요. (${c.ready}/${c.on}명)` : '';
+    else if (say && s.status === 'result') {
       say.textContent = s.ready
         ? `다음 회차를 기다리는 중이에요. (${c.ready}/${c.on}명) 모두 누르면 넘어가요.`
         : `확인했으면 '다음 회차'를 눌러 주세요. (${c.ready}/${c.on}명)`;

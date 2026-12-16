@@ -302,7 +302,8 @@ const QZDraw = (() => {
     if (!active) return;
     try {
       const s = await rpc('qz_draw_state', { p_token: token, p_since: since });
-      if (!active) return;
+      // 나간 뒤에 늦게 도착한 응답: 서버에는 '접속 중'으로 남았으니 다시 나가기
+      if (!active) { rpc('qz_leave', { p_token: token, p_track: 'draw' }).catch(() => {}); return; }
       if (s.turn !== turn || (s.status === 'idle' && st && st.status !== 'idle')) {   // 새 차례나 게임 끝: 그림판 비우기
         turn = s.turn; since = 0; clearBoard(); drawnTurn = -1;
       }
