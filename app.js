@@ -65,11 +65,13 @@
   // ---------- 방 이동 ----------
   function leave() {
     if (view === 'room' && token) rpc('qz_leave', { p_token: token, p_track: track }, { keepalive: true }).catch(() => {});
+    if (view === 'friend' && token) rpc('qz_leave', { p_token: token, p_track: 'friend' }, { keepalive: true }).catch(() => {});
   }
   addEventListener('pagehide', leave);
 
   function go(nextView, nextTrack) {
-    if (view === 'room' && (nextView !== 'room' || (nextTrack && nextTrack !== track))) leave();
+    if ((view === 'room' && (nextView !== 'room' || (nextTrack && nextTrack !== track)))
+        || (view === 'friend' && nextView !== 'friend')) leave();
     view = nextView;
     if (nextTrack) track = nextTrack;
     localStorage.setItem('qz-room', track);
@@ -92,7 +94,7 @@
       const r = rooms.find((x) => x.track === track);
       $('#room-back').hidden = !(r && r.grp);
       poll();
-    } else if (view === 'friend') drawFriend();
+    } else if (view === 'friend') { drawFriend(); lobbyPoll(); }
     else loadStats();
   }
 
@@ -125,7 +127,7 @@
         const online = members.reduce((n, x) => n + (x.online || 0), 0);
         const on = view === 'friend' || (view === 'room' && cur && cur.grp === r.grp);
         html.push(`<button class="room ${on ? 'on' : ''}" data-grp="${r.grp}">
-          <b>${esc(GROUP_NAME[r.grp] || r.grp)}</b><small>${online ? `<span class="live" aria-hidden="true"></span>${online}명, ` : ''}게임 ${members.length}개</small></button>`);
+          <b>${esc(GROUP_NAME[r.grp] || r.grp)}</b><small>${online ? `<span class="live" aria-hidden="true"></span>${online}명, ` : ''}게임 ${members.filter((x) => x.kind !== 'lobby').length}개</small></button>`);
       }
     });
     html.push(`<button class="room ${view === 'stats' ? 'on' : ''}" data-track="stats"><b>기록</b><small>점수와 그래프</small></button>`);
@@ -145,8 +147,26 @@
     balance: { desc: '둘 중 하나를 골라요. 더 많은 친구가 고른 쪽을 고르면 점수를 받아요.', ex: '짜장면 vs 짬뽕' },
     draw: { desc: '한 명이 60초 동안 제시어를 그리고, 나머지가 맞혀요. 차례는 돌아가요.', ex: '고양이를 그려 볼까?' },
   };
+  // 우정 탭(게임 고르는 화면)에 있는 동안: 여기 있다고 알리고, 방 목록 새로 받기
+  async function lobbyPoll() {
+    clearTimeout(timer);
+    try {
+      const s = await rpc('qz_lobby', { p_token: token });
+      if (view !== 'friend') {   // 이미 다른 곳으로 갔으면 다시 빠지기
+        rpc('qz_leave', { p_token: token, p_track: 'friend' }).catch(() => {});
+        return;
+      }
+      rooms = s.rooms;
+      drawRooms();
+      drawFriend();
+    } catch (ex) {
+      if (ex.hint === 'login') { showLogin('다시 로그인해 주세요.'); return; }
+    }
+    if (view === 'friend') timer = setTimeout(lobbyPoll, document.hidden ? 10000 : 3000);
+  }
+
   function drawFriend() {
-    const games = rooms.filter((r) => r.grp === 'friend');
+    const games = rooms.filter((r) => r.grp === 'friend' && r.kind !== 'lobby');
     $('#game-cards').innerHTML = games.length ? games.map((r) => `
       <button class="game-card" data-track="${r.track}">
         <span class="game-name">${esc(r.name)}</span>
@@ -565,7 +585,7 @@
   const lineOff = [];
 
   function drawStatRooms() {
-    const list = (rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }]).filter((r) => r.kind !== 'draw');
+    const list = (rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }]).filter((r) => r.kind !== 'draw' && r.kind !== 'lobby');
     $('#stat-room').innerHTML = list.map((r) => `<button data-t="${r.track}" class="${r.track === statTrack ? 'on' : ''}">${esc(r.name)}</button>`).join('');
   }
   $('#stat-room').addEventListener('click', (e) => {
@@ -597,7 +617,7 @@
   }
 
   async function loadStats() {
-    const notStat = (t) => kindOf(t) === 'draw';
+    const notStat = (t) => ['draw', 'lobby'].includes(kindOf(t));
     if (!statTrack || notStat(statTrack)) statTrack = notStat(track) ? 'general' : track;
     document.body.dataset.track = statTrack;
     drawStatRooms();
