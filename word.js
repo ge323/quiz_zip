@@ -68,7 +68,7 @@ const QZWord = (() => {
     input.disabled = done;
     $('#word-send').disabled = done;
     $('#word-give').hidden = done || !s.guesses.length;
-    input.placeholder = done ? '오늘은 끝났어요' : '단어를 써 보세요 (예: 사과, 여행하다)';
+    input.placeholder = done ? '오늘은 끝났어요' : '명사를 써 보세요 (예: 사과, 여행)';
 
     // 내 추측 표: 방금 단어는 맨 위에 따로, 나머지는 유사도 순
     const g = s.guesses;
@@ -79,7 +79,7 @@ const QZWord = (() => {
         <thead><tr><th>#</th><th>추측한 단어</th>${mode === 'coop' ? '<th>누가</th>' : ''}<th>유사도</th><th>순위</th></tr></thead>
         <tbody>${lastRow ? row(lastRow, 'w-last') : ''}${g.map((x) => row(x, x.rank === 0 ? 'w-answer' : '')).join('')}</tbody>
       </table>`
-      : `<p class="w-empty">${done ? '' : '아무 단어나 하나 써 보세요. 유사도가 높을수록, 순위가 작을수록 정답에 가까워요.'}</p>`;
+      : `<p class="w-empty">${done ? '' : '아무 명사나 하나 써 보세요. 유사도가 높을수록, 순위가 작을수록 정답에 가까워요.'}</p>`;
 
     if (mode === 'coop') {
       $('#word-friends').innerHTML = `<h3>같이 푸는 사람</h3>
