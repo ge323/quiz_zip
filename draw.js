@@ -15,7 +15,8 @@ const QZDraw = (() => {
   let cur = null;           // 그리는 중인 선 {c, w, p, sent}
   const outbox = [];
   let active = false;
-  let sayUntil = 0;   // 알림 문구를 잠깐 보여 주고 지우기
+  let sayUntil = 0;
+  let endArmed = false;     // '게임 끝내기'를 한 번 눌렀는지   // 알림 문구를 잠깐 보여 주고 지우기
 
   const canvas = () => $('#board');
   const ctx = () => canvas().getContext('2d');
@@ -148,10 +149,17 @@ const QZDraw = (() => {
     const cover = $('#board-cover');
     if (s.status === 'idle') {
       const n = s.players.length;
-      cover.innerHTML = `<h2>그림 맞히기</h2>
-        <p>한 명이 60초 동안 제시어를 그리고, 나머지가 맞혀요.<br>먼저 맞힐수록 점수가 커요 (3점, 2점, 그다음 1점). 그린 사람은 맞힌 사람 한 명마다 1점.</p>
-        ${n >= 2 ? '<button class="btn" id="draw-start" type="button">시작하기</button>' : '<p class="muted-line">친구가 한 명 더 들어오면 시작할 수 있어요.</p>'}
-        ${s.top.length ? `<div class="top-mini">${s.top.slice(0, 5).map((t, i) => `<span>${i + 1}. ${esc(t.name)} ${t.score}점</span>`).join('')}</div>` : ''}`;
+      const ended = !!s.note;
+      const game = (s.game || []);
+      cover.innerHTML = ended
+        ? `<h2>게임이 끝났어요</h2>
+          <p>${esc(s.note)}${s.game_turns ? ` ${s.game_turns}차례 했어요.` : ''}</p>
+          ${game.length ? `<ol class="game-rank">${game.map((t) => `<li class="${t.name === me ? 'is-me' : ''}"><b>${esc(t.name)}</b><span>${t.score}점</span></li>`).join('')}</ol>` : '<p class="muted-line">이번 게임에서는 아무도 점수를 얻지 못했어요.</p>'}
+          ${n >= 2 ? '<button class="btn" id="draw-start" type="button">다시 시작하기</button>' : '<p class="muted-line">친구가 한 명 더 들어오면 다시 시작할 수 있어요.</p>'}`
+        : `<h2>그림 맞히기</h2>
+          <p>한 명이 60초 동안 제시어를 그리고, 나머지가 맞혀요.<br>먼저 맞힐수록 점수가 커요 (3점, 2점, 그다음 1점). 그린 사람은 맞힌 사람 한 명마다 1점.</p>
+          ${n >= 2 ? '<button class="btn" id="draw-start" type="button">시작하기</button>' : '<p class="muted-line">친구가 한 명 더 들어오면 시작할 수 있어요.</p>'}
+          ${s.top.length ? `<div class="top-mini">${s.top.slice(0, 5).map((t, i) => `<span>${i + 1}. ${esc(t.name)} ${t.score}점</span>`).join('')}</div>` : ''}`;
       cover.hidden = false;
       const startBtn = $('#draw-start');
       if (startBtn) startBtn.onclick = async () => {
@@ -165,6 +173,11 @@ const QZDraw = (() => {
         <p class="muted-line" id="next-in"></p>`;
       cover.hidden = false;
     } else cover.hidden = true;
+
+    // 게임 끝내기 (두 번 눌러야 끝나요)
+    const endBtn = $('#draw-end');
+    endBtn.hidden = s.status === 'idle';
+    if (s.status === 'idle') { endArmed = false; endBtn.textContent = '게임 끝내기'; }
 
     // 사람 칸 (모두 같은 크기)
     $('#seats').innerHTML = s.players.map((p) => {
@@ -213,9 +226,8 @@ const QZDraw = (() => {
     try {
       const s = await rpc('qz_draw_state', { p_token: token, p_since: since });
       if (!active) return;
-      if (s.turn !== turn) {            // 새 차례: 그림판 비우기
+      if (s.turn !== turn || (s.status === 'idle' && st && st.status !== 'idle')) {   // 새 차례나 게임 끝: 그림판 비우기
         turn = s.turn; since = 0; clearBoard(); drawnTurn = -1;
-        if (s.strokes.length && s.strokes[0].id > 0) { /* 아래에서 그려요 */ }
       }
       // 그리는 사람은 자기가 그린 건 이미 화면에 있으니, 새로고침 직후 한 번만 서버 그림을 그려요
       const replay = !(s.is_drawer && s.status === 'drawing' && drawnTurn === s.turn);
@@ -243,6 +255,20 @@ const QZDraw = (() => {
     bound = true;
     bindCanvas();
     bindTools();
+    $('#draw-end').addEventListener('click', async () => {
+      const b = $('#draw-end');
+      if (!endArmed) {
+        endArmed = true;
+        b.textContent = '한 번 더 누르면 끝나요';
+        setTimeout(() => { endArmed = false; if (!b.hidden) b.textContent = '게임 끝내기'; }, 3000);
+        return;
+      }
+      endArmed = false;
+      b.disabled = true;
+      try { await rpc('qz_draw_end', { p_token: token }); await poll(); }
+      catch (ex) { sayUntil = Date.now() + 4000; $('#draw-say').textContent = ex.message; }
+      finally { b.disabled = false; }
+    });
     $('#guess-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = $('#guess-input');

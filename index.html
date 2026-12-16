@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body data-track="general">
   <header class="top">
@@ -43,7 +43,10 @@
 
   <!-- 그림 맞히기 -->
   <main id="draw" class="page draw-page" hidden>
-    <button class="link room-back" id="draw-back" type="button">← 우정 게임 고르기</button>
+    <div class="draw-bar">
+      <button class="link room-back" id="draw-back" type="button">← 우정 게임 고르기</button>
+      <button class="sbtn draw-end" id="draw-end" type="button" hidden>게임 끝내기</button>
+    </div>
     <div class="draw-wrap">
       <aside class="tools" id="tools" aria-label="그리기 도구"></aside>
       <section class="draw-main">
@@ -94,9 +97,9 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="config.js?v=11"></script>
-  <script src="common.js?v=11"></script>
-  <script src="draw.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="config.js?v=12"></script>
+  <script src="common.js?v=12"></script>
+  <script src="draw.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
