@@ -32,19 +32,37 @@ const QZDraw = (() => {
     layer.appendChild(el);
     setTimeout(() => el.remove(), 2600);
     while (layer.children.length > 12) layer.firstElementChild.remove();
-  }   // 멈춘 동안 고정해 둘 남은 시간, 멈춤 제한 5분     // '게임 끝내기'를 한 번 눌렀는지   // 알림 문구를 잠깐 보여 주고 지우기
+  }
 
   const canvas = () => $('#board');
   const ctx = () => canvas().getContext('2d');
 
-  function clearBoard() {
+  // 이번 차례에 그려진 모든 조각을 기억해 두고, 그림판이 지워지면(다른 화면에 다녀오면
+  // 브라우저가 그림판을 비우기도 해요) 기억해 둔 대로 다시 그려요.
+  let history = [];
+
+  function fillWhite() {
     const c = ctx();
     c.fillStyle = '#ffffff';
     c.fillRect(0, 0, W, H);
   }
 
+  // 새 차례: 기억도 지우기
+  function clearBoard() { history = []; fillWhite(); }
+
+  function redraw() {
+    fillWhite();
+    history.forEach(drawSeg);
+  }
+
   function paint(seg) {
-    if (seg.clear) { clearBoard(); return; }
+    if (seg.clear) { clearBoard(); history.push({ clear: 1 }); return; }
+    history.push(seg);
+    drawSeg(seg);
+  }
+
+  function drawSeg(seg) {
+    if (seg.clear) { fillWhite(); return; }
     const c = ctx();
     const p = seg.p || [];
     if (!p.length) return;
@@ -77,7 +95,7 @@ const QZDraw = (() => {
       e.preventDefault();
       cv.setPointerCapture(e.pointerId);
       cur = { c: eraser ? '#ffffff' : color, w: (eraser ? Math.max(size, 24) * 1.6 : size) / W, p: [pos(e)], sent: 0 };
-      paint(cur);
+      paint({ c: cur.c, w: cur.w, p: [cur.p[0]] });
     });
     cv.addEventListener('pointermove', (e) => {
       if (!cur) return;
@@ -134,7 +152,7 @@ const QZDraw = (() => {
       else if (b.dataset.size) size = +b.dataset.size;
       else if (b.dataset.tool === 'eraser') eraser = !eraser;
       else if (b.dataset.tool === 'clear') {
-        clearBoard();
+        paint({ clear: 1 });
         outbox.push({ clear: 1 });
         flush();
       }
@@ -339,6 +357,9 @@ const QZDraw = (() => {
       catch (ex) { sayUntil = Date.now() + 4000; $('#draw-say').textContent = ex.message; }
       finally { b.disabled = false; }
     });
+    // 돌아왔을 때나 브라우저가 그림판을 되살렸을 때 다시 그리기
+    canvas().addEventListener('contextrestored', redraw);
+    addEventListener('pageshow', () => { if (active) redraw(); });
     // 다른 탭·다른 앱으로 가면 '자리 비움'으로 알리고 게임 시간을 멈춰요. 돌아오면 이어서.
     document.addEventListener('visibilitychange', () => {
       if (!active) return;
@@ -347,6 +368,7 @@ const QZDraw = (() => {
         flush();
         rpc('qz_draw_away', { p_token: token, p_away: true }, { keepalive: true }).catch(() => {});
       } else {
+        redraw();
         rpc('qz_draw_away', { p_token: token, p_away: false }).catch(() => {}).finally(poll);
       }
     });
