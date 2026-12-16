@@ -3,7 +3,7 @@
 const QZDraw = (() => {
   const { rpc, esc, $ } = QZ;
   const W = 1200, H = 900;                      // 그림판 내부 해상도 (4:3)
-  const COLORS = ['#23252b', '#e03a2f', '#f28c28', '#f2c200', '#1f8a5c', '#3554c7', '#8a4fd8', '#ff8fb1', '#8b5a2b'];
+  const COLORS = ['#23252b', '#8e939b', '#e03a2f', '#f28c28', '#f2c200', '#1f8a5c', '#3554c7', '#8a4fd8', '#ff8fb1', '#8b5a2b'];
   const SIZES = [{ w: 4, label: '가늘게' }, { w: 10, label: '보통' }, { w: 24, label: '굵게' }];
 
   let token = null, me = '', onRooms = null;
@@ -18,7 +18,7 @@ const QZDraw = (() => {
   let sayUntil = 0;
   let endArmed = false;
   let pausedLeft = 0, pauseEnd = 0;
-  const REACTS = { wow: '👏 미친 작품!', what: '🤔 이게 뭐야', lol: '😂 ㅋㅋㅋ' };
+  const REACTS = { wow: '👏 미친 작품!', what: '🤔 이게 뭐야', lol: '😂 ㅋㅋㅋ', hurry: '⏰ 빨리빨리' };
   const seenReacts = new Set();
   let lastReact = 0;
 
