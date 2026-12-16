@@ -11,6 +11,7 @@
   --good: #1c7c54;
   --general: #c8326b;      /* 상식 방 색 */
   --music: #3554c7;        /* 아이돌·음악 방 색 */
+  --play: #1f8a5c;         /* 놀이 방 색 */
   --sheet: var(--general);
   --sheet-tint: #fcebf1;
   --sheet-line: #f1c4d4;
@@ -29,6 +30,7 @@
   --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
 [data-track="music"] { --sheet: var(--music); --sheet-tint: #ebeffc; --sheet-line: #c9d3f4; }
+[data-track="play"] { --sheet: var(--play); --sheet-tint: #e6f5ee; --sheet-line: #bfe3d1; }
 
 /* 어두운 모드: 밤에 스탠드 켜고 푸는 답안지 */
 :root[data-theme="dark"] {
@@ -42,6 +44,7 @@
   --good: #4cc38a;
   --general: #f07aa2;
   --music: #8ba0ff;
+  --play: #5fd39b;
   --sheet-tint: #342029;
   --sheet-line: #553243;
   --on-sheet: #16181d;
@@ -56,6 +59,7 @@
   --tip-fg: #16181d;
 }
 :root[data-theme="dark"] [data-track="music"] { --sheet-tint: #232a44; --sheet-line: #34406c; }
+:root[data-theme="dark"] [data-track="play"] { --sheet-tint: #1d3329; --sheet-line: #2c5442; }
 :root[data-theme="dark"] .sheet { box-shadow: 0 1px 0 var(--rule), 0 14px 30px -18px rgba(0, 0, 0, .8); }
 .theme-btn { border: 0; background: var(--desk); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 13px; margin-bottom: 14px; white-space: nowrap; }
 .theme-btn:hover { background: var(--hover); }
@@ -86,6 +90,7 @@ button { cursor: pointer; }
 .room.on b { color: var(--sheet); }
 .room[data-track="general"] { --sheet: var(--general); }
 .room[data-track="music"] { --sheet: var(--music); }
+.room[data-track="play"] { --sheet: var(--play); }
 .room[data-track="stats"] { --sheet: var(--ink); }
 .live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 5px; vertical-align: 1px; }
 .me { padding-bottom: 14px; color: var(--pencil); font-size: 13px; white-space: nowrap; }

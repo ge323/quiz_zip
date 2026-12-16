@@ -181,8 +181,12 @@ const QZ = (() => {
   // 방 색으로 0~1 값을 칠하기 (연한 색 → 진한 색)
   function heatColor(v, track) {
     const dark = isDark();
-    const from = dark ? (track === 'music' ? [35, 42, 68] : [52, 32, 41]) : (track === 'music' ? [235, 239, 252] : [252, 235, 241]);
-    const to = dark ? (track === 'music' ? [139, 160, 255] : [240, 122, 162]) : (track === 'music' ? [53, 84, 199] : [200, 50, 107]);
+    const RAMP = {
+      general: { light: [[252, 235, 241], [200, 50, 107]], dark: [[52, 32, 41], [240, 122, 162]] },
+      music: { light: [[235, 239, 252], [53, 84, 199]], dark: [[35, 42, 68], [139, 160, 255]] },
+      play: { light: [[230, 245, 238], [31, 138, 92]], dark: [[29, 51, 41], [95, 211, 155]] },
+    };
+    const [from, to] = (RAMP[track] || RAMP.general)[dark ? 'dark' : 'light'];
     const c = from.map((f, i) => Math.round(f + (to[i] - f) * v));
     const fg = dark ? (v > 0.55 ? '#16181d' : '#e7e8eb') : (v > 0.55 ? '#fff' : '#23252b');
     return { bg: `rgb(${c.join(',')})`, fg };
