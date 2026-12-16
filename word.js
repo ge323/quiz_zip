@@ -6,6 +6,10 @@ const QZWord = (() => {
   let st = null, timer = null, active = false, giveArmed = false;
   let last = null;           // 방금 추측한 단어 (표 맨 위에 따로 보여 주기)
   let alertTimer = null;
+  let mode = 'solo';         // solo = 개인, coop = 협동
+  try { mode = localStorage.getItem('qz-word-mode') === 'coop' ? 'coop' : 'solo'; } catch (e) { /* 저장소를 못 쓰면 개인 */ }
+  const seenFeed = new Set();
+  let feedReady = false;     // 처음 받은 기록은 '새로 뜸' 표시 안 하기
 
   // 순위 막대: 1000위 안이면 가까울수록 길게
   const rankCell = (g) => {
@@ -16,7 +20,9 @@ const QZWord = (() => {
   };
   const row = (g, cls = '') => `<tr class="${cls}">
       <td class="w-seq">${g.seq ?? ''}</td><td class="w-word">${esc(g.word)}</td>
+      ${mode === 'coop' ? `<td class="w-who">${esc(g.name || '')}</td>` : ''}
       <td class="w-sim">${g.sim}</td><td>${rankCell(g)}</td></tr>`;
+  const ago = (sec) => (sec < 10 ? '방금' : sec < 60 ? `${sec}초 전` : sec < 3600 ? `${Math.floor(sec / 60)}분 전` : `${Math.floor(sec / 3600)}시간 전`);
 
   function popup(msg) {
     const el = $('#word-alert');
@@ -34,14 +40,21 @@ const QZWord = (() => {
     const h = s.hint || {};
     const d = new Date(`${s.day}T00:00:00`);
     $('#word-head').innerHTML = `
-      <div class="w-title"><b>오늘의 단어</b><span>제 ${s.n}회 · ${d.getMonth() + 1}월 ${d.getDate()}일</span></div>
+      <div class="w-title"><b>오늘의 단어</b><span>제 ${s.n}회 · ${d.getMonth() + 1}월 ${d.getDate()}일</span>
+        <span class="seg w-mode" role="group" aria-label="모드">
+          <button type="button" data-mode="solo" class="${mode === 'solo' ? 'on' : ''}">개인</button>
+          <button type="button" data-mode="coop" class="${mode === 'coop' ? 'on' : ''}">협동</button></span></div>
+      <p class="w-mode-desc">${mode === 'coop' ? '다 같이 한 단어를 풀어요. 모두의 추측이 한 표에 쌓이고, 누가 맞히면 모두 성공이에요. (개인 모드와 다른 단어)' : '혼자 풀어요. 친구가 추측할 때마다 유사도와 순위만 오른쪽에 떠요.'}</p>
       <p class="w-hint">정답과 가장 비슷한 단어의 유사도는 <b>${Math.round(h.top1 ?? 0)}</b>, 10번째는 <b>${Math.round(h.top10 ?? 0)}</b>, 1000번째는 <b>${Math.round(h.top1000 ?? 0)}</b>이에요.</p>
       ${s.yesterday ? `<p class="w-yesterday">어제의 단어: ${esc(s.yesterday)}</p>` : ''}`;
 
     // 끝났을 때
     const end = $('#word-end');
     if (done) {
-      end.innerHTML = `${s.solved
+      end.innerHTML = `${mode === 'coop'
+        ? (s.solved ? `<h2>정답은 <em>${esc(s.answer)}</em>! ${esc(s.solved_by)}님이 맞혔어요</h2><p>모두 함께 ${s.tries}번 만에 성공했어요.</p>`
+          : `<h2>오늘의 협동 단어는 <em>${esc(s.answer)}</em>였어요</h2><p>${esc(s.gave_up_by || '')}님이 포기했어요. 모두 ${s.tries}번 시도했어요.</p>`)
+        : s.solved
         ? `<h2>정답은 <em>${esc(s.answer)}</em>! ${s.tries}번 만에 맞혔어요</h2>`
         : `<h2>오늘의 단어는 <em>${esc(s.answer)}</em>였어요</h2><p>${s.tries}번 시도하고 포기했어요.</p>`}
         <p class="w-top-label">정답과 가장 비슷한 단어 10개</p>
@@ -60,15 +73,33 @@ const QZWord = (() => {
     // 내 추측 표: 방금 단어는 맨 위에 따로, 나머지는 유사도 순
     const g = s.guesses;
     const lastRow = last && !done ? g.find((x) => x.word === last) : null;
+    if (mode === 'coop') $('#word-give').textContent = giveArmed ? '정말 모두 포기할까요?' : '포기';
     $('#word-table').innerHTML = g.length ? `
       <table class="w-table">
-        <thead><tr><th>#</th><th>추측한 단어</th><th>유사도</th><th>순위</th></tr></thead>
+        <thead><tr><th>#</th><th>추측한 단어</th>${mode === 'coop' ? '<th>누가</th>' : ''}<th>유사도</th><th>순위</th></tr></thead>
         <tbody>${lastRow ? row(lastRow, 'w-last') : ''}${g.map((x) => row(x, x.rank === 0 ? 'w-answer' : '')).join('')}</tbody>
       </table>`
       : `<p class="w-empty">${done ? '' : '아무 단어나 하나 써 보세요. 유사도가 높을수록, 순위가 작을수록 정답에 가까워요.'}</p>`;
 
+    if (mode === 'coop') {
+      $('#word-friends').innerHTML = `<h3>같이 푸는 사람</h3>
+        <table class="w-table w-friends"><thead><tr><th>이름</th><th>추측</th></tr></thead>
+        <tbody>${s.players.map((p) => `<tr class="${p.me ? 'is-me' : ''}"><td>${p.online ? '<span class="live" aria-hidden="true"></span>' : ''}${esc(p.name)}${p.me ? ' (나)' : ''}</td><td>${p.tries}번</td></tr>`).join('')}</tbody></table>`;
+      return;
+    }
+    // 친구들 실시간 (내가 끝나기 전에는 단어를 가려요)
+    const feed = s.feed || [];
+    const feedHtml = `<h3>친구들 실시간</h3>${feed.length ? `<ul class="w-feed">${feed.map((f) => {
+        const fresh = feedReady && !seenFeed.has(f.id);
+        return `<li class="${fresh ? 'fresh' : ''}"><b>${esc(f.name)}</b>
+          <span class="w-feed-word">${f.word ? esc(f.word) : '□□'}</span>
+          <span class="w-feed-num">${f.rank === 0 ? '<span class="ok-msg">정답!</span>' : `${f.sim} · ${f.rank ? `${f.rank}위` : '1000위 밖'}`}</span>
+          <small>${ago(f.ago)}</small></li>`;
+      }).join('')}</ul>` : '<p class="w-empty" style="margin:6px 0 14px">아직 친구가 추측하지 않았어요.</p>'}`;
+    feed.forEach((f) => seenFeed.add(f.id));
+    feedReady = true;
     // 친구들 오늘 진행 (단어는 안 보여요)
-    $('#word-friends').innerHTML = `<h3>오늘 같이 하는 사람</h3>
+    $('#word-friends').innerHTML = feedHtml + `<h3>오늘 같이 하는 사람</h3>
       <table class="w-table w-friends"><thead><tr><th>이름</th><th>시도</th><th>가장 가까운 순위</th><th></th></tr></thead>
       <tbody>${s.players.map((p) => `<tr class="${p.me ? 'is-me' : ''}">
         <td>${p.online ? '<span class="live" aria-hidden="true"></span>' : ''}${esc(p.name)}${p.me ? ' (나)' : ''}</td>
@@ -83,7 +114,9 @@ const QZWord = (() => {
     clearTimeout(timer);
     if (!active) return;
     try {
-      const s = await rpc('qz_sem_state', { p_token: token });
+      const asked = mode;
+      const s = await rpc('qz_sem_state', { p_token: token, p_mode: mode });
+      if (asked !== mode) return;   // 기다리는 사이 모드를 바꿨으면 버리기
       if (!active) { rpc('qz_leave', { p_token: token, p_track: 'word' }).catch(() => {}); return; }
       st = s;
       if (onRooms) onRooms(s.rooms);
@@ -94,7 +127,7 @@ const QZWord = (() => {
       if (ex.hint === 'login') { exit(); location.reload(); return; }
       say(ex.message);
     }
-    timer = setTimeout(poll, document.hidden ? 15000 : 5000);
+    timer = setTimeout(poll, document.hidden ? 15000 : 3000);
   }
 
   let bound = false;
@@ -108,11 +141,11 @@ const QZWord = (() => {
       if (!v || !st) return;
       $('#word-send').disabled = true;
       try {
-        const r = await rpc('qz_sem_guess', { p_token: token, p_word: v });
+        const r = await rpc('qz_sem_guess', { p_token: token, p_word: v, p_mode: mode });
         input.value = '';
         last = r.word;
-        if (r.dup) popup(`이미 추측한 단어예요: ${r.word}`);
-        else if (r.solved) say(`정답! ${r.seq}번 만에 맞혔어요.`, true);
+        if (r.dup) popup(r.by ? `${r.by}님이 이미 추측한 단어예요: ${r.word}` : `이미 추측한 단어예요: ${r.word}`);
+        else if (r.solved) say(mode === 'coop' ? '정답! 모두 성공이에요.' : `정답! ${r.seq}번 만에 맞혔어요.`, true);
         else say('');
         await poll();
       } catch (ex) {
@@ -124,15 +157,25 @@ const QZWord = (() => {
         input.focus();
       }
     });
+    $('#word-head').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mode]');
+      if (!b || b.dataset.mode === mode) return;
+      mode = b.dataset.mode;
+      try { localStorage.setItem('qz-word-mode', mode); } catch (er) { /* 무시 */ }
+      last = null; giveArmed = false; say('');
+      $('#word-table').innerHTML = '';
+      poll();
+      $('#word-input').focus();
+    });
     $('#word-give').addEventListener('click', async () => {
       const b = $('#word-give');
       if (!giveArmed) {
-        giveArmed = true; b.textContent = '정말 포기할까요?';
+        giveArmed = true; b.textContent = mode === 'coop' ? '정말 모두 포기할까요?' : '정말 포기할까요?';
         setTimeout(() => { giveArmed = false; b.textContent = '포기'; }, 3000);
         return;
       }
       giveArmed = false; b.textContent = '포기';
-      try { await rpc('qz_sem_giveup', { p_token: token }); await poll(); } catch (ex) { say(ex.message); }
+      try { await rpc('qz_sem_giveup', { p_token: token, p_mode: mode }); await poll(); } catch (ex) { say(ex.message); }
     });
   }
 

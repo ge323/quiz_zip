@@ -556,3 +556,20 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
   .w-bar { width: 50px; }
   .w-top { columns: 1; }
 }
+/* 오늘의 단어: 모드, 친구 실시간 */
+.w-title { flex-wrap: wrap; }
+.w-mode { margin-left: auto; background: var(--trough); }
+.w-mode button { font: 600 13px var(--body); padding: 5px 14px; cursor: pointer; }
+.w-mode-desc { margin: 6px 0 0; font-size: 12px; color: var(--faint); }
+.w-table .w-who { color: var(--pencil); font-size: 13px; width: 80px; }
+.w-feed { list-style: none; margin: 4px 0 14px; padding: 0; max-height: 260px; overflow-y: auto; }
+.w-feed li { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.w-feed li b { font-weight: 600; }
+.w-feed-word { color: var(--pencil); letter-spacing: .05em; }
+.w-feed-num { font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
+.w-feed li small { grid-column: 1 / -1; font-size: 11px; color: var(--faint); }
+.w-feed li.fresh { animation: w-fresh 2.5s ease-out; }
+@keyframes w-fresh { from { background: var(--sheet-tint); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .w-feed li.fresh { animation: none; background: var(--sheet-tint); } }
+.w-rank { white-space: nowrap; }
+@media (max-width: 760px) { .w-table .w-who { width: auto; } .w-bar { width: 36px; } }
