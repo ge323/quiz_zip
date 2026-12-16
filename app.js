@@ -179,7 +179,7 @@
     }
     if (view === 'room') timer = setTimeout(poll, document.hidden ? 10000 : 3000);
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && token && view === 'room') poll(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token && view === 'room' && kindOf(track) !== 'draw') poll(); });
 
   const roomName = () => (rooms.find((r) => r.track === track) || {}).name || '';
 

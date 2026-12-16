@@ -485,3 +485,23 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 .game-rank li::before { content: counter(r); font: 400 18px/1.2 var(--display); color: var(--sheet); width: 1.4em; text-align: left; }
 .game-rank li b { flex: 1; text-align: left; }
 .game-rank li.is-me b { color: var(--sheet); }
+.draw-ctl { display: flex; gap: 8px; }
+.timer.paused { color: #6a6f78; }
+.timer.paused::before { content: "멈춤 "; font: 600 13px var(--body); vertical-align: middle; }
+.seat-away { color: var(--pencil); font-style: italic; }
+
+/* 그림 맞히기: 반응 */
+.react-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.react { border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 7px 14px; font: 600 14px var(--body); cursor: pointer; }
+.react:hover:not(:disabled) { border-color: var(--sheet); background: var(--sheet-tint); }
+.react:active:not(:disabled) { transform: scale(.95); }
+.react:focus-visible { outline: 2px solid var(--sheet); outline-offset: 2px; }
+.react-bar.off .react { opacity: .45; cursor: default; }
+.react-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+.react-pop { position: absolute; bottom: 8%; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255,255,255,.94); color: #23252b; border-radius: 14px; padding: 6px 12px; box-shadow: 0 6px 18px -8px rgba(0,0,0,.45); animation: react-up 2.4s ease-out forwards; }
+.react-pop b { font-size: 18px; white-space: nowrap; }
+.react-pop small { font-size: 11px; color: #6a6f78; }
+@keyframes react-up { 0% { transform: translateY(20px) scale(.8); opacity: 0; } 12% { transform: translateY(0) scale(1.05); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-260px) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .react-pop { animation: react-fade 2.4s linear forwards; bottom: 40%; } }
+@keyframes react-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 640px) { .react { padding: 6px 11px; font-size: 13px; } .react-pop b { font-size: 15px; } }

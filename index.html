@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body data-track="general">
   <header class="top">
@@ -45,7 +45,10 @@
   <main id="draw" class="page draw-page" hidden>
     <div class="draw-bar">
       <button class="link room-back" id="draw-back" type="button">← 우정 게임 고르기</button>
-      <button class="sbtn draw-end" id="draw-end" type="button" hidden>게임 끝내기</button>
+      <span class="draw-ctl">
+        <button class="sbtn" id="draw-pause" type="button" hidden>잠깐 멈추기</button>
+        <button class="sbtn draw-end" id="draw-end" type="button" hidden>게임 끝내기</button>
+      </span>
     </div>
     <div class="draw-wrap">
       <aside class="tools" id="tools" aria-label="그리기 도구"></aside>
@@ -55,8 +58,14 @@
           <div class="timer" id="timer" hidden></div>
           <div class="word-card" id="word-card" hidden></div>
           <div class="board-cover" id="board-cover" hidden></div>
+          <div class="react-layer" id="react-layer" aria-live="polite"></div>
         </div>
         <div class="seats" id="seats"></div>
+        <div class="react-bar" id="react-bar" role="group" aria-label="그림에 반응하기">
+          <button type="button" class="react" data-kind="wow">👏 미친 작품!</button>
+          <button type="button" class="react" data-kind="what">🤔 이게 뭐야</button>
+          <button type="button" class="react" data-kind="lol">😂 ㅋㅋㅋ</button>
+        </div>
         <form class="guess-form" id="guess-form" autocomplete="off">
           <input id="guess-input" maxlength="30" autocomplete="off" aria-label="정답 입력" placeholder="정답 입력">
           <button class="btn" id="guess-send" type="submit">보내기</button>
@@ -97,9 +106,9 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="config.js?v=12"></script>
-  <script src="common.js?v=12"></script>
-  <script src="draw.js?v=12"></script>
-  <script src="app.js?v=12"></script>
+  <script src="config.js?v=15"></script>
+  <script src="common.js?v=15"></script>
+  <script src="draw.js?v=15"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
