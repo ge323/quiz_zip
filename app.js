@@ -77,9 +77,15 @@
     $('#stats').hidden = view !== 'stats';
     $('#friend').hidden = view !== 'friend';
     if (view === 'friend') document.body.dataset.track = 'mind';
+    const isDraw = view === 'room' && kindOf(track) === 'draw';
+    $('#draw').hidden = !isDraw;
+    if (isDraw) { $('#room').hidden = true; document.body.dataset.track = 'mind'; }
+    if (!isDraw) QZDraw.exit();
     drawRooms();
     clearTimeout(timer);
-    if (view === 'room') {
+    if (isDraw) {
+      QZDraw.enter({ token, me, onRooms: (r) => { rooms = r; drawRooms(); } });
+    } else if (view === 'room') {
       viewKey = ''; state = null;
       $('#sheet-area').innerHTML = ''; $('#people').innerHTML = '';
       const r = rooms.find((x) => x.track === track);
@@ -90,6 +96,10 @@
   }
 
   function roomLabel(r) {
+    if (r.kind === 'draw') {
+      const t = r.online ? ({ answering: '그리는 중', result: '정답 공개' }[r.status] || '대기 중') : '대기 중';
+      return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${t}`;
+    }
     const s = { idle: '시작 전', answering: `${r.round}회차 푸는 중`, result: `${r.round}회차 채점`, finished: '모두 풀었어요' }[r.status];
     return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${s}`;
   }
@@ -128,6 +138,7 @@
   const GAME_INFO = {
     mind: { desc: '질문을 보고 가장 먼저 떠오르는 답을 써요. 다른 친구와 같은 답이면 통한 거예요.', ex: '치킨 하면 떠오르는 브랜드는?' },
     balance: { desc: '둘 중 하나를 골라요. 더 많은 친구가 고른 쪽을 고르면 점수를 받아요.', ex: '짜장면 vs 짬뽕' },
+    draw: { desc: '한 명이 60초 동안 제시어를 그리고, 나머지가 맞혀요. 차례는 돌아가요.', ex: '고양이를 그려 볼까?' },
   };
   function drawFriend() {
     const games = rooms.filter((r) => r.grp === 'friend');
@@ -146,6 +157,7 @@
     if (b) go('room', b.dataset.track);
   });
   $('#room-back').addEventListener('click', () => go('friend'));
+  $('#draw-back').addEventListener('click', () => go('friend'));
 
   // ---------- 방: 3초마다 상태 받기 ----------
   async function poll() {
@@ -154,6 +166,7 @@
     try {
       const s = await rpc('qz_state', { p_token: token, p_track: myTrack });
       if (view !== 'room' || track !== myTrack) return;
+      if (s.kind === 'draw') { rooms = s.rooms; go('room', myTrack); return; }
       state = s;
       rooms = s.rooms;
       $('#room-back').hidden = !s.grp;
@@ -505,7 +518,7 @@
   const lineOff = [];
 
   function drawStatRooms() {
-    const list = rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }];
+    const list = (rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }]).filter((r) => r.kind !== 'draw');
     $('#stat-room').innerHTML = list.map((r) => `<button data-t="${r.track}" class="${r.track === statTrack ? 'on' : ''}">${esc(r.name)}</button>`).join('');
   }
   $('#stat-room').addEventListener('click', (e) => {
@@ -537,7 +550,7 @@
   }
 
   async function loadStats() {
-    if (!statTrack) statTrack = track;
+    if (!statTrack || kindOf(statTrack) === 'draw') statTrack = kindOf(track) === 'draw' ? 'general' : track;
     document.body.dataset.track = statTrack;
     drawStatRooms();
     syncSubtabs();

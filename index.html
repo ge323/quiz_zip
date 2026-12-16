@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body data-track="general">
   <header class="top">
@@ -37,8 +37,30 @@
   <!-- 우정: 게임 고르기 -->
   <main id="friend" class="page" hidden>
     <h1 class="friend-title">우정</h1>
-    <p class="friend-lead">정답 없는 게임이에요. 친구들과 얼마나 통하는지 알아봐요.</p>
+    <p class="friend-lead">친구들과 같이 하는 게임이에요. 얼마나 통하는지, 그림으로 얼마나 잘 전하는지 겨뤄 봐요.</p>
     <div class="game-cards" id="game-cards"></div>
+  </main>
+
+  <!-- 그림 맞히기 -->
+  <main id="draw" class="page draw-page" hidden>
+    <button class="link room-back" id="draw-back" type="button">← 우정 게임 고르기</button>
+    <div class="draw-wrap">
+      <aside class="tools" id="tools" aria-label="그리기 도구"></aside>
+      <section class="draw-main">
+        <div class="board-wrap">
+          <canvas id="board" width="1200" height="900" aria-label="그림판"></canvas>
+          <div class="timer" id="timer" hidden></div>
+          <div class="word-card" id="word-card" hidden></div>
+          <div class="board-cover" id="board-cover" hidden></div>
+        </div>
+        <div class="seats" id="seats"></div>
+        <form class="guess-form" id="guess-form" autocomplete="off">
+          <input id="guess-input" maxlength="30" autocomplete="off" aria-label="정답 입력" placeholder="정답 입력">
+          <button class="btn" id="guess-send" type="submit">보내기</button>
+        </form>
+        <p class="say" id="draw-say" role="status"></p>
+      </section>
+    </div>
   </main>
 
   <!-- 퀴즈 방 -->
@@ -72,8 +94,9 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="config.js?v=9"></script>
-  <script src="common.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="config.js?v=10"></script>
+  <script src="common.js?v=10"></script>
+  <script src="draw.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
