@@ -21,7 +21,11 @@ const QZDraw = (() => {
   const REACTS = { wow: '👏 미친 작품!', what: '🤔 이게 뭐야', lol: '😂 ㅋㅋㅋ', hurry: '⏰ 빨리빨리' };
   const seenReacts = new Set();
   let lastReact = 0;
-  let blurTimer = null, blurAway = false;   // 그리는 사람이 다른 창을 눌렀을 때
+  let blurTimer = null, blurAway = false;
+  let awayFrozen = null;   // 내가(그리는 사람) 자리를 비운 동안 내 화면 시간을 멈춰 둘 값(초)
+  function freezeMine() {
+    if (st && st.is_drawer && st.status === 'drawing' && !st.paused) awayFrozen = Math.max(0, (deadline - Date.now()) / 1000);
+  }   // 그리는 사람이 다른 창을 눌렀을 때
 
   // 그림판 위로 반응이 떠올랐다가 사라져요
   function floatReact(kind, name) {
@@ -277,9 +281,10 @@ const QZDraw = (() => {
       pin.textContent = `${Math.floor(sec / 60)}분 ${String(sec % 60).padStart(2, '0')}초 안에 이어서 하지 않으면 게임이 끝나요.`;
     }
     if (st.status === 'drawing') {
-      const now = st.paused ? deadline - pausedLeft * 1000 : Date.now();   // 멈췄으면 시간 고정
+      const now = st.paused ? deadline - pausedLeft * 1000
+        : awayFrozen != null ? deadline - awayFrozen * 1000 : Date.now();   // 멈췄으면 시간 고정
       const left = Math.max(0, Math.ceil((deadline - now) / 1000));
-      t.classList.toggle('paused', !!st.paused);
+      t.classList.toggle('paused', !!st.paused || awayFrozen != null);
       t.hidden = false;
       t.textContent = `${left}초`;
       t.classList.toggle('hurry', left <= 10);
@@ -368,6 +373,7 @@ const QZDraw = (() => {
       blurTimer = setTimeout(() => {
         if (!active || document.hasFocus() || !st || !st.is_drawer || st.status !== 'drawing') return;
         blurAway = true;
+        freezeMine();
         clearTimeout(timer);
         flush();
         rpc('qz_draw_away', { p_token: token, p_away: true }).catch(() => {});
@@ -377,6 +383,7 @@ const QZDraw = (() => {
       clearTimeout(blurTimer);
       if (!active || !blurAway) return;
       blurAway = false;
+      awayFrozen = null;
       redraw();
       rpc('qz_draw_away', { p_token: token, p_away: false }).catch(() => {}).finally(poll);
     });
@@ -384,10 +391,12 @@ const QZDraw = (() => {
     document.addEventListener('visibilitychange', () => {
       if (!active) return;
       if (document.hidden) {
+        freezeMine();
         clearTimeout(timer);
         flush();
         rpc('qz_draw_away', { p_token: token, p_away: true }, { keepalive: true }).catch(() => {});
       } else {
+        if (!blurAway) awayFrozen = null;
         redraw();
         rpc('qz_draw_away', { p_token: token, p_away: false }).catch(() => {}).finally(poll);
       }
