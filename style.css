@@ -651,3 +651,15 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 .om-sec { font: 400 20px/1 var(--display); margin-right: 1px; }
 .om-turn.hurry { color: var(--pen); }
 .om-away { margin-left: auto; font-size: 12px; color: var(--pencil); font-style: italic; }
+/* 오목: 판 크기를 화면에 맞춰 줄이기 (스크롤 없이 한눈에) */
+.omok-page { max-width: 900px; }
+.omok-wrap { grid-template-columns: auto 240px; justify-content: center; }
+.omok-board-wrap { padding: 10px; }
+.omok-board-box, .omok-board { width: min(520px, calc(100dvh - 210px), calc(100vw - 330px)); min-width: 260px; max-width: none; }
+.omok-side { padding: 12px 14px; }
+@media (max-width: 760px) {
+  .omok-wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .omok-board-wrap { padding: 6px; width: 100%; box-sizing: border-box; display: grid; justify-items: center; }
+  .omok-board-box, .omok-board { width: min(calc(100vw - 40px), calc(100dvh - 300px)); min-width: 240px; }
+  .omok-side { width: 100%; box-sizing: border-box; }
+}
