@@ -2,6 +2,11 @@
 
 공작소 작품 아님 (2026-12-15 사용자): 별도 GitHub 리포로 배포. Supabase는 공작소와 같은 gongjakso 프로젝트(mamunluhjcrmharnrqdz)를 쓰고, 모든 이름이 qz_ 접두사라 공작소 테이블과 안 겹침. 관리자 비밀번호 설정 완료
 
+AI 스무고개 (2026-12-17, 34단계 + 사이트 v48)
+사용자: 다음 게임 후보 중 AI 수수께끼 → "스무고개 느낌, 협력 & 개인모드"
+방 twenty(kind twenty, grp friend, sort 12). qz_tw_games(mode solo|coop, owner, word_id, status playing|won|lost|gaveup, asked, solved_by), qz_tw_q(kind q|guess, answer null=생각 중|yes|no|maybe|correct|wrong|invalid|error|limit, req_id), qz_tw_coop(game_id, ready). qz_story_cfg.twenty_model
+단어는 서버가 qz_draw_words에서(사람·동작 제외, 최근 80개 피함), 분야 공개. AI는 질문마다 pg_net으로 1번, enum만(정답 유출 불가). qz_tw_hit: 앞말(혹시·정답은)·뒷말(야·인가요·맞아…)을 하나씩 떼며 정답/accepts와 같으면 정답(AI 호출 없음, '게임에 쓰여?'는 '게'로 안 잡힘). invalid·error·limit은 횟수 환불. 한 사람당 생각 중 질문 1개. 20번 다 쓰면 lost
+개인 모드는 presence excluded_round = -9. 협동 새 문제는 요청/모두 좋아요(33단계와 같은 방식). 화면 twenty.js: 분야·질문 n/20 막대, 질문 표(누가·AI 답 색), 질문하기/정답 말하기/포기(두 번), 정답 공개, 협동 최근 문제, 개인 기록. 캐시 twenty.js·style.css·app.js ?v=46
 단어 이야기 다음 판 요청 (2026-12-17, 33단계 + 사이트 v47)
 실제 배포에서 Groq AI 채점 작동 확인(사용자 스크린샷: 57점, 한 줄 평). Groq 콘솔 GitHub 로그인 문제 문의 → 원인 불명, 회사망·VPN·시크릿 창·이메일 로그인 안내
 사용자: 한 사람이 다음 판을 누르면 바로 넘어감 → 요청 기능. qz_story.ready uuid[], qz_story_ready(token, on)(요청/좋아요/취소), qz_story_go()(들어와 있는 사람 모두 ready면 시작, 나간 사람 요청 제거), qz_story_start는 ready 호출로, tick 끝에서 go 확인(안 누른 사람이 나가면 시작). 상태에 ready, i_ready

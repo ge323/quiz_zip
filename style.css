@@ -789,3 +789,32 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 .st-ask { margin: 16px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--sheet-tint); font-size: 14px; color: var(--pencil); }
 .st-ask b { color: var(--sheet); }
 .ty-start.ghost { background: var(--trough); color: var(--ink); }
+
+/* ---------- AI 스무고개 ---------- */
+.tw-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 14px 0 4px; font-size: 14px; color: var(--pencil); }
+.tw-head b { font-size: 18px; color: var(--ink); }
+.tw-bar { flex: 1 1 140px; height: 6px; border-radius: 3px; background: var(--trough); overflow: hidden; }
+.tw-bar i { display: block; height: 100%; background: var(--sheet); border-radius: 3px; transition: width .3s; }
+.tw-log { max-height: min(48vh, 460px); overflow-y: auto; margin-top: 6px; }
+.tw-table .tw-ans { width: 150px; font-weight: 600; }
+.tw-table tr.tw-yes .tw-ans { color: var(--good); }
+.tw-table tr.tw-no .tw-ans { color: var(--pencil); }
+.tw-table tr.tw-maybe .tw-ans { color: var(--sheet); }
+.tw-table tr.tw-wrong .tw-ans { color: var(--pen); }
+.tw-table tr.tw-correct td { color: var(--good); font-weight: 700; }
+.tw-table tr.tw-skip td { color: var(--faint); }
+.tw-table tr.tw-skip .tw-ans { font-weight: 400; font-size: 12px; }
+.tw-table tr.tw-wait .tw-ans { color: var(--faint); font-weight: 400; }
+.tw-tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--sheet-tint); color: var(--sheet); font-weight: 700; }
+.tw-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.tw-input { flex: 1 1 260px; min-width: 0; font: 16px var(--body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.tw-input:focus { outline: 2px solid var(--sheet); border-color: transparent; }
+.tw-form .btn.ghost, .ty-start.ghost { background: var(--trough); color: var(--ink); }
+.tw-give { font-size: 13px; color: var(--faint); margin-left: auto; }
+.tw-end { margin-top: 14px; padding: 14px 16px; border-radius: 8px; border: 1px solid var(--rule); }
+.tw-result { margin: 0; font-size: 14px; color: var(--pencil); }
+.tw-result.won { color: var(--good); font-weight: 700; }
+.tw-answer { margin: 6px 0 0; font-size: 15px; color: var(--pencil); }
+.tw-answer b { font-size: 24px; color: var(--ink); margin-left: 4px; }
+.tw-table .w-who { white-space: nowrap; }
+@media (max-width: 600px) { .tw-table .tw-ans { width: auto; white-space: nowrap; } .tw-table tr.tw-skip .tw-ans { white-space: normal; } .tw-table td, .tw-table th { padding: 7px 5px; } }

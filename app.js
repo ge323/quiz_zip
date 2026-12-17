@@ -86,6 +86,10 @@
     const isBB = view === 'room' && kindOf(track) === 'baseball';
     const isTY = view === 'room' && kindOf(track) === 'typing';
     const isST = view === 'room' && kindOf(track) === 'story';
+    const isTW = view === 'room' && kindOf(track) === 'twenty';
+    $('#twenty').hidden = !isTW;
+    if (isTW) { $('#room').hidden = true; document.body.dataset.track = 'word'; }
+    if (!isTW && (typeof QZTwenty !== 'undefined')) QZTwenty.exit();
     $('#story').hidden = !isST;
     if (isST) { $('#room').hidden = true; document.body.dataset.track = 'word'; }
     if (!isST && (typeof QZStory !== 'undefined')) QZStory.exit();
@@ -107,11 +111,13 @@
     if (!isDraw && (typeof QZDraw !== 'undefined')) QZDraw.exit();
     drawRooms();
     clearTimeout(timer);
-    if ((isWord && !(typeof QZWord !== 'undefined')) || (isDraw && !(typeof QZDraw !== 'undefined')) || (isOmok && !(typeof QZOmok !== 'undefined')) || (isBB && !(typeof QZBaseball !== 'undefined')) || (isTY && !(typeof QZTyping !== 'undefined')) || (isST && !(typeof QZStory !== 'undefined'))) {
-      $('#word').hidden = true; $('#draw').hidden = true; $('#omok').hidden = true; $('#baseball').hidden = true; $('#typing').hidden = true; $('#story').hidden = true;
+    if ((isWord && !(typeof QZWord !== 'undefined')) || (isDraw && !(typeof QZDraw !== 'undefined')) || (isOmok && !(typeof QZOmok !== 'undefined')) || (isBB && !(typeof QZBaseball !== 'undefined')) || (isTY && !(typeof QZTyping !== 'undefined')) || (isST && !(typeof QZStory !== 'undefined')) || (isTW && !(typeof QZTwenty !== 'undefined'))) {
+      $('#word').hidden = true; $('#draw').hidden = true; $('#omok').hidden = true; $('#baseball').hidden = true; $('#typing').hidden = true; $('#story').hidden = true; $('#twenty').hidden = true;
       $('#people').innerHTML = '';
       $('#room').hidden = false;
-      $('#sheet-area').innerHTML = `<div class="sheet"><div class="empty"><h2>게임 파일을 불러오지 못했어요</h2><p>${isWord ? 'word.js' : isOmok ? 'omok.js' : isBB ? 'baseball.js' : isTY ? 'typing.js' : isST ? 'story.js' : 'draw.js'} 파일이 사이트에 올라가 있는지 확인하고 Ctrl+F5로 새로고침해 주세요.</p></div></div>`;
+      $('#sheet-area').innerHTML = `<div class="sheet"><div class="empty"><h2>게임 파일을 불러오지 못했어요</h2><p>${isWord ? 'word.js' : isOmok ? 'omok.js' : isBB ? 'baseball.js' : isTY ? 'typing.js' : isST ? 'story.js' : isTW ? 'twenty.js' : 'draw.js'} 파일이 사이트에 올라가 있는지 확인하고 Ctrl+F5로 새로고침해 주세요.</p></div></div>`;
+    } else if (isTW) {
+      QZTwenty.enter({ token, me, onRooms: (r) => { rooms = r; drawRooms(); } });
     } else if (isST) {
       QZStory.enter({ token, me, onRooms: (r) => { rooms = r; drawRooms(); } });
     } else if (isTY) {
@@ -135,6 +141,10 @@
   }
 
   function roomLabel(r) {
+    if (r.kind === 'twenty') {
+      const t = r.online && r.status === 'answering' ? '푸는 중' : '대기 중';
+      return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${t}`;
+    }
     if (r.kind === 'story') {
       const t = r.online && r.status === 'answering' ? '쓰는 중' : '대기 중';
       return `${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${t}`;
@@ -195,6 +205,7 @@
     mind: { desc: '질문을 보고 가장 먼저 떠오르는 답을 써요. 다른 친구와 같은 답이면 통한 거예요.', ex: '치킨 하면 떠오르는 브랜드는?' },
     balance: { desc: '둘 중 하나를 골라요. 더 많은 친구가 고른 쪽을 고르면 점수를 받아요.', ex: '짜장면 vs 짬뽕' },
     draw: { desc: '한 명이 60초 동안 제시어를 그리고, 나머지가 맞혀요. 차례는 돌아가요.', ex: '고양이를 그려 볼까?' },
+    twenty: { desc: 'AI가 단어 하나를 정해요. 예/아니요 질문 20번 안에 맞혀 보세요. 협동(같이 한 문제)과 개인 모드가 있어요.', ex: '살아 있어? → 아니요 · 먹을 수 있어? → 예' },
     story: { desc: '모두에게 같은 단어 3개가 나와요. 3분 안에 그 단어로 짧은 이야기를 쓰면 AI가 채점해요. 혼자서도 할 수 있어요.', ex: '우산 · 고양이 · 엘리베이터' },
     typing: { desc: '모두에게 같은 문장이 나와요. 빠르고 정확하게 치는 순서로 등수와 타수가 나와요.', ex: '가는 말이 고와야 오는 말이 곱다.' },
     baseball: { desc: '서로 비밀 숫자를 정하고 번갈아 맞혀요. 3자리·4자리 중에 골라요. 숫자 표만 보여서 조용해요.', ex: '123 → 1S 1B' },
@@ -240,6 +251,7 @@
   $('#bb-back').addEventListener('click', () => go('friend'));
   $('#ty-back').addEventListener('click', () => go('friend'));
   $('#st-back').addEventListener('click', () => go('friend'));
+  $('#tw-back').addEventListener('click', () => go('friend'));
 
   // ---------- 방: 3초마다 상태 받기 ----------
   async function poll() {
@@ -252,7 +264,7 @@
         rpc('qz_leave', { p_token: token, p_track: myTrack }).catch(() => {});
         return;
       }
-      if (['draw', 'semantle', 'omok', 'baseball', 'typing', 'story'].includes(s.kind)) { rooms = s.rooms; go('room', myTrack); return; }
+      if (['draw', 'semantle', 'omok', 'baseball', 'typing', 'story', 'twenty'].includes(s.kind)) { rooms = s.rooms; go('room', myTrack); return; }
       // 방에 들어온 순간 채점 상태인데 다른 사람이 아무도 없으면, 지난 채점 결과 대신 준비 화면
       if (!state) {
         const others = ((s.rooms.find((r) => r.track === s.track) || {}).online || 1) - 1;
@@ -270,7 +282,7 @@
     }
     if (view === 'room') timer = setTimeout(poll, document.hidden ? 10000 : 3000);
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && token && view === 'room' && !['draw', 'semantle', 'omok', 'baseball', 'typing', 'story'].includes(kindOf(track))) poll(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token && view === 'room' && !['draw', 'semantle', 'omok', 'baseball', 'typing', 'story', 'twenty'].includes(kindOf(track))) poll(); });
 
   const roomName = () => (rooms.find((r) => r.track === track) || {}).name || '';
 
@@ -642,7 +654,7 @@
   const lineOff = [];
 
   function drawStatRooms() {
-    const list = (rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }]).filter((r) => !['draw', 'lobby', 'semantle', 'omok', 'baseball', 'typing', 'story'].includes(r.kind));
+    const list = (rooms.length ? rooms : [{ track: 'general', name: '상식' }, { track: 'music', name: '아이돌·음악' }]).filter((r) => !['draw', 'lobby', 'semantle', 'omok', 'baseball', 'typing', 'story', 'twenty'].includes(r.kind));
     $('#stat-room').innerHTML = list.map((r) => `<button data-t="${r.track}" class="${r.track === statTrack ? 'on' : ''}">${esc(r.name)}</button>`).join('');
   }
   $('#stat-room').addEventListener('click', (e) => {
@@ -674,7 +686,7 @@
   }
 
   async function loadStats() {
-    const notStat = (t) => ['draw', 'lobby', 'semantle', 'omok', 'baseball', 'typing', 'story'].includes(kindOf(t));
+    const notStat = (t) => ['draw', 'lobby', 'semantle', 'omok', 'baseball', 'typing', 'story', 'twenty'].includes(kindOf(t));
     if (!statTrack || notStat(statTrack)) statTrack = notStat(track) ? 'general' : track;
     document.body.dataset.track = statTrack;
     drawStatRooms();
