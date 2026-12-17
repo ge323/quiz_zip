@@ -2,6 +2,8 @@
 
 공작소 작품 아님 (2026-12-15 사용자): 별도 GitHub 리포로 배포. Supabase는 공작소와 같은 gongjakso 프로젝트(mamunluhjcrmharnrqdz)를 쓰고, 모든 이름이 qz_ 접두사라 공작소 테이블과 안 겹침. 관리자 비밀번호 설정 완료
 
+퀴즈 방 '방 나가기' (2026-12-17, 사이트 v49, Supabase 변경 없음)
+사용자: 제외(관리자가 일시적으로 한 것)와 별개로 참가자가 아예 게임을 나가는 기능. 퀴즈 방(상식·아이돌·놀이·이심전심·밸런스) 아래 안내 줄에 '방 나가기' → qz_leave + leftTrack으로 폴링 멈춤(접속 표시 안 함), 위 탭 인원 바로 -1, '…방에서 나왔어요 · 채점과 다음 회차는 나를 기다리지 않아요 · 쓰던 답은 제출 안 됨 · 다시 들어가기'. 탭을 다시 누르거나 다른 곳으로 가면 풀림. 캐시 app.js·style.css ?v=47
 AI 스무고개 (2026-12-17, 34단계 + 사이트 v48)
 사용자: 다음 게임 후보 중 AI 수수께끼 → "스무고개 느낌, 협력 & 개인모드"
 방 twenty(kind twenty, grp friend, sort 12). qz_tw_games(mode solo|coop, owner, word_id, status playing|won|lost|gaveup, asked, solved_by), qz_tw_q(kind q|guess, answer null=생각 중|yes|no|maybe|correct|wrong|invalid|error|limit, req_id), qz_tw_coop(game_id, ready). qz_story_cfg.twenty_model

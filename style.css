@@ -818,3 +818,4 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 .tw-answer b { font-size: 24px; color: var(--ink); margin-left: 4px; }
 .tw-table .w-who { white-space: nowrap; }
 @media (max-width: 600px) { .tw-table .tw-ans { width: auto; white-space: nowrap; } .tw-table tr.tw-skip .tw-ans { white-space: normal; } .tw-table td, .tw-table th { padding: 7px 5px; } }
+.room-leave { margin-left: 8px; font-size: 13px; color: var(--pen); }

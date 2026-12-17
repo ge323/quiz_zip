@@ -16,6 +16,7 @@
   let rooms = [];
   let state = null;
   let viewKey = '';
+  let leftTrack = null;   // '방 나가기'를 누른 방: 다시 들어오기 전까지 상태를 묻지 않음(접속 표시 안 함)
   let readyMode = null;   // '방|회차': 혼자 들어온 채점 방은 준비 화면으로
   let timer = null;
   let busy = false;
@@ -70,6 +71,7 @@
   addEventListener('pagehide', leave);
 
   function go(nextView, nextTrack) {
+    leftTrack = null;   // 탭을 다시 누르거나 다른 곳으로 가면 나가기 상태 풀림
     if ((view === 'room' && (nextView !== 'room' || (nextTrack && nextTrack !== track)))
         || (view === 'friend' && nextView !== 'friend')) leave();
     view = nextView;
@@ -132,7 +134,7 @@
       QZDraw.enter({ token, me, onRooms: (r) => { rooms = r; drawRooms(); } });
     } else if (view === 'room') {
       viewKey = ''; state = null;
-      $('#sheet-area').innerHTML = ''; $('#people').innerHTML = '';
+      $('#sheet-area').innerHTML = ''; $('#people').innerHTML = ''; $('#room-leave').hidden = false; $('#room .people-note').hidden = false;
       const r = rooms.find((x) => x.track === track);
       $('#room-back').hidden = !(r && r.grp);
       poll();
@@ -257,10 +259,11 @@
   async function poll() {
     clearTimeout(timer);
     const myTrack = track;
+    if (leftTrack && leftTrack === myTrack) return;
     try {
       const s = await rpc('qz_state', { p_token: token, p_track: myTrack });
       // 다른 방으로 옮긴 뒤 늦게 도착한 응답: 그 방에 '접속 중'으로 다시 찍혔으니 한 번 더 나가기
-      if (view !== 'room' || track !== myTrack) {
+      if (view !== 'room' || track !== myTrack || leftTrack === myTrack) {
         rpc('qz_leave', { p_token: token, p_track: myTrack }).catch(() => {});
         return;
       }
@@ -283,6 +286,28 @@
     if (view === 'room') timer = setTimeout(poll, document.hidden ? 10000 : 3000);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && token && view === 'room' && !['draw', 'semantle', 'omok', 'baseball', 'typing', 'story', 'twenty'].includes(kindOf(track))) poll(); });
+
+  // 방 나가기: 이 방에서 바로 빠져서 채점·회차 진행이 나를 기다리지 않게
+  function showLeft() {
+    $('#people').innerHTML = '';
+    $('#room-leave').hidden = true;
+    $('#room .people-note').hidden = true;
+    $('#sheet-area').innerHTML = `<div class="sheet"><div class="empty">
+      <h2>${esc(roomName())} 방에서 나왔어요</h2>
+      <p>이제 이 방의 채점과 다음 회차는 나를 기다리지 않아요. 쓰던 답은 제출되지 않아요.</p>
+      <button class="btn" id="rejoin" type="button">다시 들어가기</button></div></div>`;
+    $('#rejoin').onclick = () => go('room', track);
+  }
+  $('#room-leave').addEventListener('click', () => {
+    if (view !== 'room' || !token) return;
+    leftTrack = track;
+    clearTimeout(timer);
+    rpc('qz_leave', { p_token: token, p_track: track }).catch(() => {});
+    viewKey = ''; state = null;
+    const r = rooms.find((x) => x.track === track);
+    if (r && r.online) { r.online -= 1; drawRooms(); }   // 위 탭의 인원 수도 바로 줄이기
+    showLeft();
+  });
 
   const roomName = () => (rooms.find((r) => r.track === track) || {}).name || '';
 
