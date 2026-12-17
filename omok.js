@@ -74,7 +74,7 @@ const QZOmok = (() => {
         ${seated && s.status !== 'playing' ? '<button class="sbtn" type="button" id="om-stand">자리에서 일어나기</button>' : ''}
       </div>
       ${s.status === 'playing' ? `<p class="om-moves">${s.moves}수째</p>` : ''}
-      ${s.watchers.length ? `<h3>구경하는 사람</h3><p class="om-watchers">${s.watchers.map(esc).join(', ')}</p>` : ''}
+      ${s.watchers.length ? `<h3>${s.status === 'playing' ? '구경하는 사람' : '들어와 있는 사람 (아직 안 앉음)'}</h3><p class="om-watchers">${s.watchers.map(esc).join(', ')}</p>` : ''}
       ${s.records.length ? `<h3>기록</h3><table class="w-table w-friends"><thead><tr><th>이름</th><th>승</th><th>패</th></tr></thead>
         <tbody>${s.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${r.win}</td><td>${r.lose}</td></tr>`).join('')}</tbody></table>` : ''}`;
   }
