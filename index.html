@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="style.css?v=33">
 </head>
 <body data-track="general">
   <header class="top">
@@ -94,6 +94,21 @@
     <p class="w-credit">유사도는 fastText 한국어 단어 벡터(Facebook AI Research, CC BY-SA 3.0)로 계산했어요.</p>
   </main>
 
+  <!-- 오목 -->
+  <main id="omok" class="page omok-page" hidden>
+    <div class="draw-bar"><button class="link room-back" id="omok-back" type="button">← 우정 게임 고르기</button></div>
+    <div class="omok-wrap">
+      <section class="omok-board-wrap">
+        <div class="omok-board-box">
+          <div class="omok-board" id="omok-board" role="grid" aria-label="오목판"></div>
+          <div class="omok-cover" id="omok-cover" hidden></div>
+        </div>
+        <p class="say" id="omok-say" role="status"></p>
+      </section>
+      <aside class="omok-side" id="omok-side"></aside>
+    </div>
+  </main>
+
   <!-- 퀴즈 방 -->
   <main id="room" class="page" hidden>
     <button class="link room-back" id="room-back" type="button" hidden>← 우정 게임 고르기</button>
@@ -125,10 +140,11 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="config.js?v=31"></script>
-  <script src="common.js?v=31"></script>
-  <script src="draw.js?v=31"></script>
-  <script src="word.js?v=31"></script>
-  <script src="app.js?v=31"></script>
+  <script src="config.js?v=33"></script>
+  <script src="common.js?v=33"></script>
+  <script src="draw.js?v=33"></script>
+  <script src="word.js?v=33"></script>
+  <script src="omok.js?v=33"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>
