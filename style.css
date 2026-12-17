@@ -663,3 +663,13 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
   .omok-board-box, .omok-board { width: min(calc(100vw - 40px), calc(100dvh - 300px)); min-width: 240px; }
   .omok-side { width: 100%; box-sizing: border-box; }
 }
+/* 오목: 다시 하기 */
+.om-ask { margin: 4px 0 10px; padding: 12px; border-radius: 10px; background: var(--sheet-tint); box-shadow: inset 0 0 0 2px var(--sheet); }
+.om-ask p { margin: 0 0 8px; font-size: 14px; }
+.om-ask-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.om-ask .om-ask-btns { justify-content: flex-start; }
+.om-wait { font-size: 13px; color: var(--pencil); padding: 6px 0; }
+.om-decline { margin: 0 0 8px; font-size: 13px; color: var(--pencil); }
+.om-cover-ask { font-size: 15px; }
+.omok-cover .om-ask-btns { margin-top: 4px; }
+.om-cover-close { margin-top: 6px; font-size: 13px; color: inherit; opacity: .75; }

@@ -7,6 +7,7 @@ const QZOmok = (() => {
   let token = null, me = '', onRooms = null;
   let st = null, timer = null, active = false, resignArmed = false, sending = false;
   let boardKey = '';
+  let coverClosed = -1;   // '판 보기'를 누른 판 번호 (끝난 판을 다시 보려고)
   let deadline = 0, pauseEnd = 0, pausedLeft = 0, tickTimer = null;
   let blurTimer = null, blurAway = false, awayFrozen = null;   // 내가 다른 화면을 보는 중
 
@@ -65,12 +66,22 @@ const QZOmok = (() => {
     else if (s.status === 'over') status = s.note || '판이 끝났어요.';
     else status = !s.black || !s.white ? '흑·백 자리에 한 명씩 앉으면 바로 시작해요.' : '';
     const seated = !!s.my_color;
+    const myAgain = s.my_color === 'B' ? s.again_b : s.my_color === 'W' ? s.again_w : false;
+    const oppAgain = s.my_color === 'B' ? s.again_w : s.my_color === 'W' ? s.again_b : false;
+    const oppName = s.my_color === 'B' ? s.white : s.black;
     $('#omok-side').innerHTML = `
       ${seat('B', s.black)}${seat('W', s.white)}
       <p class="om-status ${s.status === 'over' ? 'over' : ''}">${esc(status)}</p>
+      ${s.status === 'over' && seated && oppAgain && !myAgain ? `<div class="om-ask">
+        <p><b>${esc(oppName || '')}</b>님이 한 판 더 하재요! (흑백 바꿔서)</p>
+        <div class="om-ask-btns"><button class="btn" type="button" id="om-yes">좋아요</button>
+        <button class="sbtn" type="button" id="om-no">그만할래요</button></div></div>` : ''}
+      ${s.decline ? `<p class="om-decline">${esc(s.decline)}</p>` : ''}
       <div class="om-actions">
         ${s.status === 'playing' && seated ? `<button class="sbtn om-resign" type="button" id="om-resign">${resignArmed ? '정말 기권할까요?' : '기권'}</button>` : ''}
-        ${s.status === 'over' && seated && s.black && s.white ? '<button class="btn" type="button" id="om-again">한 판 더 (흑백 바꾸기)</button>' : ''}
+        ${s.status === 'over' && seated && !oppAgain ? (myAgain
+          ? `<span class="om-wait">${oppName ? `${esc(oppName)}님의 대답을 기다리는 중…` : '상대가 앉기를 기다리는 중…'}</span>`
+          : '<button class="btn" type="button" id="om-again">다시 하기</button>') : ''}
         ${seated && s.status !== 'playing' ? '<button class="sbtn" type="button" id="om-stand">자리에서 일어나기</button>' : ''}
       </div>
       ${s.status === 'playing' ? `<p class="om-moves">${s.moves}수째</p>` : ''}
@@ -85,6 +96,18 @@ const QZOmok = (() => {
     if (st && st.status === 'playing' && st.paused) {
       cover.innerHTML = `<h2>잠깐 멈췄어요</h2><p>${st.pause_by === me ? '내 차례인데 다른 화면을 보고 있었어요.' : `${esc(st.pause_by || '')}님 차례인데 다른 화면을 보고 있어요. 돌아오면 바로 이어서 해요.`}</p><p class="muted-line" id="om-pause-left"></p>`;
       cover.hidden = false;
+    } else if (st && st.status === 'over' && st.my_color) {
+      const mine = st.my_color === 'B' ? st.again_b : st.again_w;
+      const opp = st.my_color === 'B' ? st.again_w : st.again_b;
+      const oppName = st.my_color === 'B' ? st.white : st.black;
+      const won = st.winner === me;
+      cover.innerHTML = `<h2>${st.winner ? (won ? '이겼어요!' : '졌어요') : '비겼어요'}</h2><p>${esc(st.note || '')}</p>
+        ${opp && !mine ? `<p class="om-cover-ask"><b>${esc(oppName || '')}</b>님이 한 판 더 하재요!</p>
+          <div class="om-ask-btns"><button class="btn" type="button" data-cover="yes">좋아요</button><button class="sbtn" type="button" data-cover="no">그만할래요</button></div>`
+        : mine ? `<p class="muted-line">${oppName ? `${esc(oppName)}님의 대답을 기다리는 중…` : '상대가 앉기를 기다리는 중…'}</p>`
+        : `<div class="om-ask-btns"><button class="btn" type="button" data-cover="yes">다시 하기</button></div>`}
+        <button class="link om-cover-close" type="button" data-cover="close">판 보기</button>`;
+      cover.hidden = coverClosed === st.game;
     } else cover.hidden = true;
   }
 
@@ -143,7 +166,7 @@ const QZOmok = (() => {
       if (ex.hint === 'login') { exit(); location.reload(); return; }
       say(ex.message);
     }
-    if (blurAway || (document.hidden && playingSeat())) return;   // 자리 비운 동안은 묻지 않기
+    if ((blurAway || document.hidden) && playingSeat()) return;   // 두는 중에 자리 비운 동안만 묻지 않기   // 자리 비운 동안은 묻지 않기
     timer = setTimeout(poll, document.hidden ? 8000 : st && st.my_color && st.status === 'playing' ? 1000 : 2000);
   }
 
@@ -175,11 +198,18 @@ const QZOmok = (() => {
       blurTimer = setTimeout(() => { if (active && !document.hasFocus()) goAway(); }, 2000);
     });
     addEventListener('focus', () => { if (active) comeBack(); });
+    $('#omok-cover').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cover]');
+      if (!b) return;
+      if (b.dataset.cover === 'close') { coverClosed = st.game; drawCover(); return; }
+      act(b.dataset.cover === 'yes' ? 'qz_omok_again' : 'qz_omok_decline');
+    });
     $('#omok-side').addEventListener('click', (e) => {
       const sit = e.target.closest('[data-sit]');
       if (sit) return act('qz_omok_sit', { p_color: sit.dataset.sit });
       if (e.target.closest('#om-stand')) return act('qz_omok_stand');
-      if (e.target.closest('#om-again')) return act('qz_omok_again');
+      if (e.target.closest('#om-again') || e.target.closest('#om-yes')) return act('qz_omok_again');
+      if (e.target.closest('#om-no')) return act('qz_omok_decline');
       if (e.target.closest('#om-resign')) {
         if (!resignArmed) { resignArmed = true; render(); setTimeout(() => { resignArmed = false; if (st) render(); }, 3000); return; }
         resignArmed = false;
