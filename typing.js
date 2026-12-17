@@ -5,12 +5,18 @@ const QZTyping = (() => {
   let token = null, me = '', onRooms = null;
   let st = null, timer = null, active = false, clock = null;
   let round = -1, composing = false, mistakes = 0, counted = {}, finished = false;
-  let lastSentPct = -1, lastSentAt = 0;
+  let lastSentPct = -1, lastSentAt = 0, kbHint = false;
   let startAt = 0, endAt = 0;
   // 혼자 연습: 서버는 문장 고르기와 기록만, 진행은 내 화면에서
   let mode = 'team';
   try { mode = localStorage.getItem('qz-ty-mode') === 'solo' ? 'solo' : 'team'; } catch (e) { /* 저장소를 못 쓰면 같이 */ }
-  let solo = { status: 'idle', round: 0, text: '', info: null, result: null };
+  let solo = { status: 'idle', round: 0, text: '', info: null, result: null, lang: 'ko' };
+  // 언어: ko = 한글(두벌식 타수), en = English(글자 수 → WPM = 분당 글자 ÷ 5)
+  let lang = 'ko';
+  try { lang = localStorage.getItem('qz-ty-lang') === 'en' ? 'en' : 'ko'; } catch (e) { /* 저장소를 못 쓰면 한글 */ }
+  const num = (cpm, lg) => (lg === 'en' ? Math.round(cpm / 5) : cpm);
+  const unit = (lg) => (lg === 'en' ? ' WPM' : '타');
+  const speed = (cpm, lg) => `${num(cpm, lg)}${unit(lg)}`;
 
   // 혼자 모드일 때 화면이 쓰는 상태를 같이 모드와 같은 모양으로
   function soloState() {
@@ -20,7 +26,7 @@ const QZTyping = (() => {
       status: solo.status, round: solo.round, in_round: true,
       sentence: solo.status === 'typing' || solo.status === 'result' ? solo.text : null,
       runs: solo.round ? [{ name: me, me: true, pct, done: !!(r && r.cpm), cpm: r && r.cpm, rank: null }] : [],
-      online: [], records: [],
+      online: [], records: [], lang: solo.lang,
     };
   }
   const correctPrefixOf = (t) => {
@@ -39,7 +45,7 @@ const QZTyping = (() => {
     const box = $('#ty-sentence');
     if (!s.sentence) {
       box.innerHTML = s.status === 'countdown' ? '<span class="ty-wait">곧 문장이 나와요…</span>'
-        : `<span class="ty-wait">${mode === 'solo' ? '시작하기를 누르면 나만 연습할 문장이 나와요.' : '시작하기를 누르면 모두에게 같은 문장이 나와요.'}</span>`;
+        : `<span class="ty-wait">${mode === 'solo' ? `시작하기를 누르면 나만 연습할 ${lang === 'en' ? '영어' : '한글'} 문장이 나와요.` : `시작하기를 누르면 모두에게 같은 ${lang === 'en' ? '영어' : '한글'} 문장이 나와요.`}</span>`;
       return;
     }
     const v = $('#ty-input').value;
@@ -96,14 +102,14 @@ const QZTyping = (() => {
       try {
         const r = await rpc('qz_type_solo_finish', { p_token: token, p_text: v.trim(), p_acc: accuracy() });
         solo.status = 'result'; solo.result = { cpm: r.cpm, ms: r.ms, acc: accuracy(), best: r.best };
-        say(`${r.best ? '최고 기록! ' : ''}${r.cpm}타 · ${sec(r.ms)}초 · 정확도 ${accuracy()}%`, true);
+        say(`${r.best ? '최고 기록! ' : ''}${speed(r.cpm, solo.lang)} · ${sec(r.ms)}초 · 정확도 ${accuracy()}%`, true);
       } catch (ex) { finished = false; $('#ty-input').disabled = false; say(ex.message); }
       soloPoll();
       return;
     }
     try {
       const r = await rpc('qz_type_finish', { p_token: token, p_round: st.round, p_text: v.trim(), p_acc: accuracy() });
-      say(`${r.rank}등! ${r.cpm}타 · ${sec(r.ms)}초 · 정확도 ${accuracy()}%`, true);
+      say(`${r.rank}등! ${speed(r.cpm, st.lang)} · ${sec(r.ms)}초 · 정확도 ${accuracy()}%`, true);
     } catch (ex) { finished = false; $('#ty-input').disabled = false; say(ex.message); }
     poll();
   }
@@ -145,7 +151,7 @@ const QZTyping = (() => {
     $('#ty-lanes').innerHTML = s.runs.length ? s.runs.map((r) => `<div class="ty-lane ${r.me ? 'me' : ''} ${r.done ? 'done' : ''}">
         <span class="ty-name">${esc(r.name)}${r.me ? ' (나)' : ''}</span>
         <span class="ty-bar"><i style="width:${r.pct}%"></i></span>
-        <span class="ty-res">${r.done ? (r.rank ? `${r.rank}등 · ${r.cpm}타` : `${r.cpm}타`) : `${r.pct}%`}</span></div>`).join('')
+        <span class="ty-res">${r.done ? (r.rank ? `${r.rank}등 · ${speed(r.cpm, s.lang)}` : speed(r.cpm, s.lang)) : `${r.pct}%`}</span></div>`).join('')
       : '<p class="w-empty">아직 시작하지 않았어요.</p>';
   }
 
@@ -155,7 +161,7 @@ const QZTyping = (() => {
     if (mode === 'solo') {
       const r = solo.result;
       if (s.status === 'result' && r) {
-        res.innerHTML = r.cpm ? `<h3>${r.best ? '최고 기록이에요!' : '이번 문장 결과'}</h3><p class="ty-solo-res"><b>${r.cpm}</b>타 · ${sec(r.ms)}초 · 정확도 ${r.acc}%</p>`
+        res.innerHTML = r.cpm ? `<h3>${r.best ? '최고 기록이에요!' : '이번 문장 결과'}</h3><p class="ty-solo-res"><b>${num(r.cpm, solo.lang)}</b>${unit(solo.lang)} · ${sec(r.ms)}초 · 정확도 ${r.acc}%</p>`
           : '<h3>시간이 끝났어요</h3><p class="w-empty">60초 안에 다 치지 못했어요.</p>';
         res.hidden = false;
       } else res.hidden = true;
@@ -163,8 +169,8 @@ const QZTyping = (() => {
     }
     if (s.status === 'result') {
       const done = s.runs.filter((r) => r.done);
-      res.innerHTML = `<h3>이번 문장 결과</h3>${done.length ? `<table class="w-table"><thead><tr><th>등수</th><th>이름</th><th>타수</th><th>정확도</th><th>시간</th></tr></thead>
-        <tbody>${done.map((r) => `<tr class="${r.me ? 'is-me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td><td><b>${r.cpm}</b>타</td><td>${r.acc}%</td><td>${sec(r.ms)}초</td></tr>`).join('')}</tbody></table>`
+      res.innerHTML = `<h3>이번 문장 결과</h3>${done.length ? `<table class="w-table"><thead><tr><th>등수</th><th>이름</th><th>${s.lang === 'en' ? 'WPM' : '타수'}</th><th>정확도</th><th>시간</th></tr></thead>
+        <tbody>${done.map((r) => `<tr class="${r.me ? 'is-me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td><td><b>${num(r.cpm, s.lang)}</b>${unit(s.lang)}</td><td>${r.acc}%</td><td>${sec(r.ms)}초</td></tr>`).join('')}</tbody></table>`
         : '<p class="w-empty">아무도 다 치지 못했어요.</p>'}`;
       res.hidden = false;
     } else res.hidden = true;
@@ -176,19 +182,19 @@ const QZTyping = (() => {
       const i = solo.info;
       if (!i) { $('#ty-side').innerHTML = ''; return; }
       const m = i.mine || {};
-      $('#ty-side').innerHTML = `<h3>내 연습 기록</h3>${m.n ? `<p class="ty-mine">최고 <b>${m.best}</b>타 · 평균 ${m.avg}타 · 정확도 ${m.acc}% · ${m.n}번</p>
-        <p class="ty-recent"><em>최근</em>${i.recent.map((r) => `<span>${r.cpm}</span>`).join('')}</p>` : '<p class="w-empty">아직 기록이 없어요.</p>'}
+      $('#ty-side').innerHTML = `<h3>내 연습 기록 · ${lang === 'en' ? 'English' : '한글'}</h3>${m.n ? `<p class="ty-mine">최고 <b>${num(m.best, lang)}</b>${unit(lang)} · 평균 ${speed(m.avg, lang)} · 정확도 ${m.acc}% · ${m.n}번</p>
+        <p class="ty-recent"><em>최근</em>${i.recent.map((r) => `<span>${num(r.cpm, lang)}</span>`).join('')}</p>` : '<p class="w-empty">아직 기록이 없어요.</p>'}
         ${i.records.length ? `<h3>친구들 혼자 최고</h3><table class="w-table w-friends"><thead><tr><th>이름</th><th>최고</th><th>평균</th><th>횟수</th></tr></thead>
-        <tbody>${i.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${r.best}</td><td>${r.avg}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>` : ''}
-        <p class="w-feed-note">혼자 연습 기록은 같이 하기 기록과 따로 쌓여요.</p>`;
+        <tbody>${i.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${num(r.best, lang)}</td><td>${num(r.avg, lang)}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>` : ''}
+        <p class="w-feed-note">혼자 연습 기록은 같이 하기 기록과 따로, 언어별로 쌓여요. ${lang === 'en' ? 'WPM = 1분에 친 글자 수 ÷ 5' : '타수 = 1분에 누르는 자판 수 (두벌식 기준)'}</p>`;
       return;
     }
     // 오른쪽: 들어와 있는 사람, 기록
     $('#ty-side').innerHTML = `<h3>들어와 있는 사람</h3><p class="om-watchers">${s.online.map(esc).join(', ') || '-'}</p>
       ${s.solo && s.solo.length ? `<p class="w-feed-note">혼자 연습 중: ${s.solo.map(esc).join(', ')}</p>` : ''}
-      ${s.records.length ? `<h3>기록</h3><table class="w-table w-friends"><thead><tr><th>이름</th><th>최고</th><th>평균</th><th>1등</th></tr></thead>
-        <tbody>${s.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${r.best}</td><td>${r.avg}</td><td>${r.wins}</td></tr>`).join('')}</tbody></table>
-        <p class="w-feed-note">타수 = 1분에 누르는 자판 수 (두벌식 기준)</p>` : ''}`;
+      ${s.records.length ? `<h3>기록 · ${lang === 'en' ? 'English' : '한글'}</h3><table class="w-table w-friends"><thead><tr><th>이름</th><th>최고</th><th>평균</th><th>1등</th></tr></thead>
+        <tbody>${s.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${num(r.best, lang)}</td><td>${num(r.avg, lang)}</td><td>${r.wins}</td></tr>`).join('')}</tbody></table>
+        <p class="w-feed-note">${lang === 'en' ? 'WPM = 1분에 친 글자 수 ÷ 5' : '타수 = 1분에 누르는 자판 수 (두벌식 기준)'}</p>` : ''}`;
   }
 
   function tick() {
@@ -218,7 +224,7 @@ const QZTyping = (() => {
     clearTimeout(timer);
     if (!active) return;
     try {
-      const s = await rpc('qz_type_state', { p_token: token });
+      const s = await rpc('qz_type_state', { p_token: token, p_lang: lang });
       if (!active) { rpc('qz_leave', { p_token: token, p_track: 'typing' }).catch(() => {}); return; }
       st = s;
       if (s.start_in != null) startAt = Date.now() + s.start_in * 1000;
@@ -237,7 +243,7 @@ const QZTyping = (() => {
     clearTimeout(timer);
     if (!active || mode !== 'solo') return;
     try {
-      const i = await rpc('qz_type_solo_state', { p_token: token });
+      const i = await rpc('qz_type_solo_state', { p_token: token, p_lang: lang });
       if (!active) { rpc('qz_leave', { p_token: token, p_track: 'typing' }).catch(() => {}); return; }
       if (mode !== 'solo') return;
       solo.info = i;
@@ -251,6 +257,7 @@ const QZTyping = (() => {
   }
 
   function drawMode() {
+    $('#ty-lang').querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
     $('#ty-mode').querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
     $('#ty-mode-desc').textContent = mode === 'solo'
       ? '나 혼자 연습해요. 친구가 같이 하기를 시작해도 끌려가지 않아요.'
@@ -275,6 +282,11 @@ const QZTyping = (() => {
     input.addEventListener('input', (e) => {
       composing = e.isComposing || composing && e.inputType === 'insertCompositionText';
       if (!st || !st.sentence) return;
+      // 자판이 문장과 다른 언어면 한/영 안내
+      const v = input.value, enS = !/[가-힣]/.test(st.sentence);
+      const wrongKb = enS ? /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(v) : v.length >= 3 && /^[a-z]{3}$/i.test(v.slice(-3));
+      if (wrongKb) { kbHint = true; say(`한/영 키를 눌러 ${enS ? '영어' : '한글'}로 바꿔 주세요.`); }
+      else if (kbHint) { kbHint = false; say(''); }
       countMistakes(); drawSentence(); sendProgress(); tryFinish();
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); composing = false; tryFinish(); } });
@@ -288,19 +300,28 @@ const QZTyping = (() => {
       try { localStorage.setItem('qz-ty-mode', mode); } catch (er) { /* 무시 */ }
       startMode();
     });
+    $('#ty-lang').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lang]');
+      if (!b || b.dataset.lang === lang) return;
+      if (st && st.status === 'typing' && !finished && (mode === 'solo' || st.in_round)) { say('이번 문장이 끝나면 바꿀 수 있어요.'); return; }
+      lang = b.dataset.lang;
+      try { localStorage.setItem('qz-ty-lang', lang); } catch (er) { /* 무시 */ }
+      drawMode();
+      if (mode === 'solo') soloPoll(); else poll();
+    });
     $('#ty-start').addEventListener('click', async () => {
       $('#ty-start').disabled = true;
       if (mode === 'solo') {
         try {
-          const r = await rpc('qz_type_solo_start', { p_token: token });
-          solo.text = r.sentence; solo.round += 1; solo.status = 'countdown'; solo.result = null;
+          const r = await rpc('qz_type_solo_start', { p_token: token, p_lang: lang });
+          solo.text = r.sentence; solo.lang = r.lang || lang; solo.round += 1; solo.status = 'countdown'; solo.result = null;
           startAt = Date.now() + r.start_in * 1000; endAt = startAt + 60000;
           st = soloState(); render(); tick();
         } catch (ex) { say(ex.message); }
         finally { $('#ty-start').disabled = false; }
         return;
       }
-      try { await rpc('qz_type_start', { p_token: token }); await poll(); }
+      try { await rpc('qz_type_start', { p_token: token, p_lang: lang }); await poll(); }
       catch (ex) { say(ex.message); }
       finally { $('#ty-start').disabled = false; }
     });

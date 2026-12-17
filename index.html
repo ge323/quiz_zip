@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=42">
+  <link rel="stylesheet" href="style.css?v=43">
 </head>
 <body data-track="general">
   <header class="top">
@@ -134,7 +134,8 @@
     <div class="bb-wrap">
       <section class="word-sheet ty-main">
         <div class="w-title"><b>타자 배틀</b><span>같은 문장을 빠르고 정확하게</span><span class="ty-timer" id="ty-timer" hidden></span>
-             <span class="seg w-mode" id="ty-mode" role="group" aria-label="모드"><button type="button" data-mode="team">같이</button><button type="button" data-mode="solo">혼자</button></span></div>
+             <span class="seg w-mode ty-lang" id="ty-lang" role="group" aria-label="언어"><button type="button" data-lang="ko">한글</button><button type="button" data-lang="en">English</button></span>
+             <span class="seg w-mode ty-mode" id="ty-mode" role="group" aria-label="모드"><button type="button" data-mode="team">같이</button><button type="button" data-mode="solo">혼자</button></span></div>
            <p class="w-mode-desc" id="ty-mode-desc"></p>
         <div class="ty-stage">
           <p class="ty-sentence" id="ty-sentence"></p>
@@ -187,7 +188,7 @@
   <script src="word.js?v=40"></script>
   <script src="omok.js?v=40"></script>
   <script src="baseball.js?v=40"></script>
-  <script src="typing.js?v=42"></script>
+  <script src="typing.js?v=43"></script>
   <script src="app.js?v=40"></script>
 </body>
 </html>

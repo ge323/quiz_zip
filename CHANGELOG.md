@@ -2,6 +2,10 @@
 
 공작소 작품 아님 (2026-12-15 사용자): 별도 GitHub 리포로 배포. Supabase는 공작소와 같은 gongjakso 프로젝트(mamunluhjcrmharnrqdz)를 쓰고, 모든 이름이 qz_ 접두사라 공작소 테이블과 안 겹침. 관리자 비밀번호 설정 완료
 
+타자 배틀 영어 (2026-12-17, 31단계 + 사이트 v45)
+사용자: 영어 버전, 명언 + 업무 메일 단어로, 한글·영어 동일하게, 언어 선택 → 두 언어 모두 명언 60 + 업무 메일 60. 한글 명언 = 속담 50 + 격언 10, 한글 업무 = 기존 40 + 20. 일상 30은 cat='daily'로 남기고 안 뽑음. 영어 명언은 오래된 속담·격언, 업무 문장은 직접 씀(tools/typing_sentences2.py, build_typing2.py, typing_head2.sql)
+qz_type_sentences.lang/cat, qz_type.lang. qz_type_state/start/solo_state/solo_start(token, p_lang default 'ko')(옛 1인자 버전 drop). 기록은 문장 언어로 거름. 영어 strokes = 글자 수, 화면 WPM = cpm/5
+화면: 한글/English 토글(localStorage qz-ty-lang), 같이 판 언어는 시작한 사람 것, 자판 언어가 다르면 '한/영 키를 눌러…' 안내. 캐시 typing.js·style.css ?v=43
 타자 배틀 혼자 연습 (2026-12-17, 30단계 + 사이트 v44)
 사용자: "혼자서도 할 수 있게". 같이/혼자 토글(localStorage qz-ty-mode). 혼자 모드는 qz_presence.excluded_round = -9로 표시 → qz_type_online()에서 빠져 같이 판에 안 끌려감. qz_type_state는 들어오면 표시 지우고 'solo'(혼자 연습 중) 목록 반환
 테이블 qz_type_solo_cur, qz_type_solo_runs. 함수 qz_type_solo_state/start/finish: 최근 30문장 피함, 3초 뒤 시작, 서버 시간으로 타수, 최고 기록 여부. 60초 시계는 내 화면. 오른쪽: 내 최고·평균·정확도·최근 8번, 친구들 혼자 최고. 캐시 typing.js·style.css ?v=42
