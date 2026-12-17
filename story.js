@@ -87,10 +87,25 @@ const QZStory = (() => {
         </article>`).join('');
     } else list.innerHTML = '';
 
-    // 시작 버튼
-    const startBtn = $('#st-start');
-    startBtn.hidden = ['writing', 'judging', 'voting'].includes(s.status);
-    startBtn.textContent = s.round > 0 ? '다음 판' : '시작하기';
+    // 다음 판: 요청 → 들어와 있는 사람 모두 좋아요 → 시작
+    const startBtn = $('#st-start'), ask = $('#st-ask');
+    const between = !['writing', 'judging', 'voting'].includes(s.status);
+    const next = s.round > 0 ? '다음 판' : '게임';
+    const alone = s.online.length <= 1;
+    const waiting = s.online.filter((n) => !s.ready.includes(n));
+    startBtn.hidden = !between;
+    ask.hidden = !between || !s.ready.length;
+    if (between) {
+      if (s.i_ready) {
+        startBtn.textContent = '요청 취소';
+        startBtn.classList.add('ghost');
+        ask.innerHTML = `<b>${next} 기다리는 중</b> · ${s.ready.length}/${s.online.length}명 좋아요${waiting.length ? ` · 아직: ${waiting.map(esc).join(', ')}` : ''}`;
+      } else {
+        startBtn.classList.remove('ghost');
+        startBtn.textContent = s.ready.length ? `좋아요, ${next} 해요` : alone ? (s.round > 0 ? '다음 판' : '시작하기') : `${next} 하자고 하기`;
+        if (s.ready.length) ask.innerHTML = `<b>${s.ready.map(esc).join(', ')}님이 ${next} 하재요!</b> 모두 좋아요를 누르면 시작해요.`;
+      }
+    }
 
     // 오른쪽
     $('#st-side').innerHTML = `<h3>들어와 있는 사람</h3><p class="om-watchers">${s.online.map(esc).join(', ') || '-'}</p>
@@ -160,7 +175,11 @@ const QZStory = (() => {
     });
     $('#st-start').addEventListener('click', async () => {
       $('#st-start').disabled = true;
-      try { await rpc('qz_story_start', { p_token: token }); round = -1; $('#st-text').value = ''; await poll(); }
+      try {
+        const r = await rpc('qz_story_ready', { p_token: token, p_on: !(st && st.i_ready) });
+        if (r.started) { round = -1; $('#st-text').value = ''; }
+        await poll();
+      }
       catch (ex) { say(ex.message); }
       finally { $('#st-start').disabled = false; }
     });

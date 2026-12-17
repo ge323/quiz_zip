@@ -2,6 +2,10 @@
 
 공작소 작품 아님 (2026-12-15 사용자): 별도 GitHub 리포로 배포. Supabase는 공작소와 같은 gongjakso 프로젝트(mamunluhjcrmharnrqdz)를 쓰고, 모든 이름이 qz_ 접두사라 공작소 테이블과 안 겹침. 관리자 비밀번호 설정 완료
 
+단어 이야기 다음 판 요청 (2026-12-17, 33단계 + 사이트 v47)
+실제 배포에서 Groq AI 채점 작동 확인(사용자 스크린샷: 57점, 한 줄 평). Groq 콘솔 GitHub 로그인 문제 문의 → 원인 불명, 회사망·VPN·시크릿 창·이메일 로그인 안내
+사용자: 한 사람이 다음 판을 누르면 바로 넘어감 → 요청 기능. qz_story.ready uuid[], qz_story_ready(token, on)(요청/좋아요/취소), qz_story_go()(들어와 있는 사람 모두 ready면 시작, 나간 사람 요청 제거), qz_story_start는 ready 호출로, tick 끝에서 go 확인(안 누른 사람이 나가면 시작). 상태에 ready, i_ready
+화면: '다음 판 하자고 하기' → 상대에 'OO님이 다음 판 하재요!' + '좋아요, 다음 판 해요', 요청한 사람은 'N/M명 좋아요 · 아직: OO' + '요청 취소'. 혼자면 '다음 판' 바로. 캐시 story.js·style.css ?v=45. 타자 배틀은 아직 한 명이 누르면 바로 시작(제안만)
 단어 이야기 (2026-12-17, 32단계 + 사이트 v46)
 사용자 요청: 단어 몇 개로 이야기 쓰기, 가장 자연스럽고 이야기를 잘 만든 사람이 승리. 투표 vs AI 채점 → 사용자가 "Groq 무료 플랜" 선택(전에 Groq 써 봤음). xAI Grok은 상시 무료 API 없음 설명. 단어 수·시간은 답이 없어 3개·3분으로 정함
 방 story(kind story, grp friend, sort 11). qz_story(1줄: idle|writing|judging|voting|result, words, players, req_id, judge ai|vote|none, note), qz_story_entries(no 섞은 번호, body 15~300자, score, comment, votes, win), qz_story_votes, qz_story_rounds, qz_story_cfg(model, 기본 openai/gpt-oss-120b). 단어는 qz_draw_words에서 분야 다르게 3개, 최근 30판 단어 피함

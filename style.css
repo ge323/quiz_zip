@@ -786,3 +786,6 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 .st-card.picked { border-color: var(--sheet); }
 .st-card .st-comment { font-size: 13px; color: var(--pencil); }
 .st-vote { margin-top: 10px; }
+.st-ask { margin: 16px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--sheet-tint); font-size: 14px; color: var(--pencil); }
+.st-ask b { color: var(--sheet); }
+.ty-start.ghost { background: var(--trough); color: var(--ink); }
