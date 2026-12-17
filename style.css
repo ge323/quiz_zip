@@ -673,3 +673,42 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 .om-cover-ask { font-size: 15px; }
 .omok-cover .om-ask-btns { margin-top: 4px; }
 .om-cover-close { margin-top: 6px; font-size: 13px; color: inherit; opacity: .75; }
+
+/* ---------- 숫자 야구 (조용한 표 디자인) ---------- */
+.bb-page { max-width: 980px; }
+.bb-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+.bb-pad { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin: 14px 0 4px; }
+.bb-digit { aspect-ratio: 1; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink);
+  font: 700 20px/1 var(--body); cursor: pointer; position: relative; font-variant-numeric: tabular-nums; }
+.bb-digit:hover { border-color: var(--sheet); }
+.bb-digit.x { color: var(--faint); background: var(--trough); }
+.bb-digit.x::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--pen); font-size: 26px; font-weight: 400; opacity: .85; }
+.bb-digit:focus-visible { outline: 2px solid var(--sheet); outline-offset: 2px; }
+.bb-clear { grid-column: 1 / -1; justify-self: end; font-size: 12px; color: var(--pencil); margin-top: 2px; }
+.bb-mine { margin: 8px 0 0; font-size: 13px; color: var(--pencil); }
+.bb-mine b { font-size: 16px; letter-spacing: .2em; color: var(--ink); margin: 0 6px; font-variant-numeric: tabular-nums; }
+.bb-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+.bb-col h3 { margin: 4px 0 2px; font: 600 13px var(--body); color: var(--pencil); }
+.bb-table .bb-num { font-weight: 700; letter-spacing: .15em; font-size: 16px; }
+.bb-out { color: var(--faint); }
+.bb-badge { font-size: 11px; font-weight: 700; color: var(--paper); background: var(--sheet); border-radius: 6px; padding: 3px 6px; }
+.bb-secrets b { letter-spacing: .15em; color: var(--ink); }
+.bb-end .om-ask-btns { justify-content: flex-start; margin-top: 6px; }
+@media (max-width: 760px) {
+  .bb-wrap { grid-template-columns: minmax(0, 1fr); }
+  .bb-pad { gap: 4px; }
+  .bb-digit { font-size: 16px; border-radius: 6px; }
+  .bb-digit.x::after { font-size: 20px; }
+  .bb-tables { grid-template-columns: 1fr; }
+}
+.bb-plain { color: var(--ink); font-weight: 600; }
+/* 오목: 판이 작을 때 결과 창이 판 밖(메뉴 위)으로 넘치지 않게 */
+.omok-cover { place-content: safe center; overflow: auto; gap: 4px; padding: 12px; }
+.omok-cover h2 { font-size: clamp(20px, 5.5vw, 28px); }
+.omok-cover p { font-size: clamp(12px, 3.4vw, 15px); }
+.omok-cover .btn { padding: 8px 18px; }
+.omok-cover .om-ask-btns { margin-top: 2px; }
+.om-cover-close { margin-top: 2px; }
+@media (max-height: 640px), (max-width: 460px) {
+  .omok-cover p.om-cover-ask, .omok-cover p:not(.muted-line) { margin: 0; }
+}
