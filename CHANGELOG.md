@@ -2,6 +2,13 @@
 
 공작소 작품 아님 (2026-12-15 사용자): 별도 GitHub 리포로 배포. Supabase는 공작소와 같은 gongjakso 프로젝트(mamunluhjcrmharnrqdz)를 쓰고, 모든 이름이 qz_ 접두사라 공작소 테이블과 안 겹침. 관리자 비밀번호 설정 완료
 
+상황 퍼즐 가독성 (2026-12-17, 사이트 v52, SQL 없음)
+사용자: 가독성 + 힌트 같은 것도 있어야 → (힌트는 있었지만 작은 링크라 안 보였음) 힌트를 '힌트 보기 · N개 남음' 버튼으로, 공개한 힌트는 상황 카드 안에. '남은 기회 N/30'. 기록은 표 대신 [답 꼬리표 색] 질문 · 누가 목록(예 초록, 아니요 회색, 상관없어요 테두리, 부분 파랑, 거의 노랑, 정답 초록 채움, 안 셈 흐리게+이유). 입력은 '질문하기 / 정답 말하기' 탭 하나로. 첫 질문 전 '질문 요령'. 오른쪽 '단서 노트'(예·부분 받은 질문, 아니요는 접기). 캐시 soup.js·style.css ?v=50
+상황 퍼즐 (2026-12-17, 35단계 + 사이트 v51)
+그사이 질문 답변: 같은 이름+PIN이면 같은 기록(qz_join), 기기별 저장은 localStorage(밝기·모드·방 나가기 등). 2인 게임·추리 게임 아이디어만 요청 → 추리 후보 중 '상황 퍼즐(바다거북 수프)' 선택
+방 soup(kind soup, grp friend, sort 13). qz_soup_puzzles(31개, 모두 새로 지음: title, situation, truth, keys, hints 2), qz_soup_games(mode, owner, status, asked, hints, solved_by), qz_soup_q(kind q|solve|hint, answer yes|no|irrelevant|partly|invalid|correct|close|wrong|error|limit|hint), qz_soup_coop(game_id, ready). 모델은 qz_story_cfg.twenty_model 공유
+AI: 질문은 진상 기준 enum, 정답 말하기는 진상+핵심과 비교해 correct/close/wrong(진상 유출 없음). 30번 제한, 힌트·invalid·오류·한도 초과는 안 셈. qz_soup_seen: 개인은 내 개인+모든 협동 퍼즐, 협동은 협동+현재 협동 인원의 개인 퍼즐 피함
+화면 soup.js(twenty.js 기반): 상황 카드, 질문 n/30, 힌트 보기(n/2), 표(힌트 줄 번호 없음), 정답 말하기, 진상 공개, 협동 최근 퍼즐, 개인 기록. 캐시 soup.js·style.css·app.js·admin ?v=49
 방 나가기 유지 (2026-12-17, 사이트 v50)
 사용자 제보(휴대폰 스크린샷): 나가기 후 다른 탭에 갔다 오면 다시 들어간 상태 → v49는 탭 이동 시 풀리게 만들었었음. 이제 localStorage qz-left(방 목록)로 '다시 들어가기'를 누를 때까지 유지(탭 이동·새로고침 포함). 새로고침 직후 방 목록이 없으면 qz_lobby 한 번 + 바로 qz_leave(friend)로 받아 옴. 캐시 app.js ?v=48
 퀴즈 방 '방 나가기' (2026-12-17, 사이트 v49, Supabase 변경 없음)

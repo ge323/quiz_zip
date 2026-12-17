@@ -819,3 +819,15 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 .tw-table .w-who { white-space: nowrap; }
 @media (max-width: 600px) { .tw-table .tw-ans { width: auto; white-space: nowrap; } .tw-table tr.tw-skip .tw-ans { white-space: normal; } .tw-table td, .tw-table th { padding: 7px 5px; } }
 .room-leave { margin-left: 8px; font-size: 13px; color: var(--pen); }
+
+/* ---------- 상황 퍼즐 ---------- */
+.sp-card { margin: 14px 0 6px; padding: 14px 16px; border-radius: 8px; background: var(--sheet-tint); }
+.sp-card b { display: block; font-size: 13px; color: var(--sheet); margin-bottom: 4px; }
+.sp-card p { margin: 0; font-size: 17px; line-height: 1.7; color: var(--ink); }
+.sp-hint { margin-left: auto; font-size: 13px; }
+.sp-hint:disabled { color: var(--faint); text-decoration: none; cursor: default; }
+.tw-table tr.tw-irr .tw-ans { color: var(--faint); }
+.tw-table tr.tw-close .tw-ans { color: var(--sheet); }
+.tw-table tr.tw-hint td { color: var(--pencil); font-size: 13px; background: var(--trough); }
+.sp-truth-label { margin: 10px 0 2px; font-size: 12px; color: var(--faint); }
+.sp-truth { margin: 0; font-size: 16px; line-height: 1.7; color: var(--ink); }

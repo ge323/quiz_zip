@@ -95,7 +95,7 @@
 
   function render() {
     const room = st.rooms.find((r) => r.track === track) || {};
-    $('#rooms').innerHTML = st.rooms.filter((r) => !['draw', 'lobby', 'semantle', 'omok', 'baseball', 'typing', 'story', 'twenty'].includes(r.kind)).map((r) => `<button class="room ${r.track === track ? 'on' : ''}" data-track="${r.track}">
+    $('#rooms').innerHTML = st.rooms.filter((r) => !['draw', 'lobby', 'semantle', 'omok', 'baseball', 'typing', 'story', 'twenty', 'soup'].includes(r.kind)).map((r) => `<button class="room ${r.track === track ? 'on' : ''}" data-track="${r.track}">
       <b>${esc(r.name)}</b><small>${r.online ? `<span class="live" aria-hidden="true"></span>${r.online}명, ` : ''}${r.round ? `${r.round}회차 ` : ''}${STATUS[r.status]}</small></button>`).join('');
     $('#room-title').textContent = `${room.name} 방 진행`;
 
