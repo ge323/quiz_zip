@@ -746,3 +746,11 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 }
 .ty-sentence { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ty-sentence span.sp.bad { background: var(--pen); }
+.ty-timer:not([hidden]) + .w-mode { margin-left: 12px; }
+.ty-mine { margin: 4px 0 6px; font-size: 13px; color: var(--pencil); }
+.ty-mine b { font-size: 18px; color: var(--ink); }
+.ty-recent { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 14px; }
+.ty-recent span { font-size: 12px; padding: 2px 7px; border-radius: 5px; background: var(--trough); color: var(--pencil); font-variant-numeric: tabular-nums; }
+.ty-solo-res { margin: 4px 0 0; font-size: 15px; color: var(--pencil); }
+.ty-solo-res b { font-size: 26px; color: var(--ink); }
+.ty-recent em { font-style: normal; font-size: 12px; color: var(--faint); align-self: center; margin-right: 2px; }

@@ -2,6 +2,9 @@
 
 공작소 작품 아님 (2026-12-15 사용자): 별도 GitHub 리포로 배포. Supabase는 공작소와 같은 gongjakso 프로젝트(mamunluhjcrmharnrqdz)를 쓰고, 모든 이름이 qz_ 접두사라 공작소 테이블과 안 겹침. 관리자 비밀번호 설정 완료
 
+타자 배틀 혼자 연습 (2026-12-17, 30단계 + 사이트 v44)
+사용자: "혼자서도 할 수 있게". 같이/혼자 토글(localStorage qz-ty-mode). 혼자 모드는 qz_presence.excluded_round = -9로 표시 → qz_type_online()에서 빠져 같이 판에 안 끌려감. qz_type_state는 들어오면 표시 지우고 'solo'(혼자 연습 중) 목록 반환
+테이블 qz_type_solo_cur, qz_type_solo_runs. 함수 qz_type_solo_state/start/finish: 최근 30문장 피함, 3초 뒤 시작, 서버 시간으로 타수, 최고 기록 여부. 60초 시계는 내 화면. 오른쪽: 내 최고·평균·정확도·최근 8번, 친구들 혼자 최고. 캐시 typing.js·style.css ?v=42
 타자 배틀 (2026-12-17, 29단계 + 사이트 v43)
 그사이: 오목 결과 창이 작은 화면에서 메뉴 위로 넘침 → place-content: safe center; overflow: auto + clamp 글자 크기(v41). 숫자 야구 승패 표시 빼달라 → 끝 화면 '판이 끝났어요'/'OO님이 먼저 맞혔어요', 기록 표 삭제(v42). 리듬게임 문의 → 저작권·티 나는 문제 설명 후 사용자가 접고 타자 배틀 선택
 29단계: 방 typing(kind typing, grp friend, sort 10). qz_type_sentences(120개, strokes=두벌식 타수: 초성1·중성1/겹모음2·종성0/1/겹받침2), qz_type(1줄: idle|countdown|typing|result, round, sentence_id, start_at, ends_at, players), qz_type_runs(pct, done, ms, cpm, acc, rank). 시작 시 접속 30초 안 사람 모두 참가, 3초 카운트다운 뒤에만 문장 공개, 63초 끝, 다 치면 결과. finish는 서버에서 문장 일치 확인 + 서버 시간으로 cpm. 최근 60라운드 문장 중복 피함
