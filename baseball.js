@@ -33,6 +33,9 @@ const QZBaseball = (() => {
       <button type="button" class="link bb-clear" id="bb-clear">표시 지우기</button>`;
   }
 
+  // 승패 대신 '누가 먼저 맞혔는지'만 담백하게
+  const plainNote = (s) => (s.note && s.note.includes('맞혀서 이겼어요') && s.winner ? `${s.winner}님이 먼저 맞혔어요.` : s.note || '');
+
   function render() {
     const s = st;
     loadMarks(s.game);
@@ -60,8 +63,8 @@ const QZBaseball = (() => {
     if (s.status === 'over') {
       const again = seat === 1 ? s.again1 : seat === 2 ? s.again2 : false;
       const oppAgain = seat === 1 ? s.again2 : seat === 2 ? s.again1 : false;
-      end.innerHTML = `<h2>${seat ? (s.draw ? '비겼어요' : s.winner === me ? '이겼어요!' : '졌어요') : '판이 끝났어요'}</h2>
-        <p>${esc(s.note || '')}</p>
+      end.innerHTML = `<h2>${s.draw ? '둘 다 맞혔어요' : '판이 끝났어요'}</h2>
+        <p>${esc(plainNote(s))}</p>
         <p class="bb-secrets">${esc(s.p1 || '?')}님 숫자 <b>${esc(s.secret1 || '?')}</b> · ${esc(s.p2 || '?')}님 숫자 <b>${esc(s.secret2 || '?')}</b></p>
         ${seat ? (oppAgain && !again ? `<p><b>${esc(oppName || '')}</b>님이 한 판 더 하재요! (순서 바꿔서)</p>
             <div class="om-ask-btns"><button class="btn" type="button" data-act="again">좋아요</button><button class="sbtn" type="button" data-act="decline">그만할래요</button></div>`
@@ -121,7 +124,7 @@ const QZBaseball = (() => {
     let status = '';
     if (s.status === 'setup') status = '둘 다 비밀 숫자를 정하면 시작해요.';
     else if (s.status === 'playing') status = s.last_chance ? `${s.p1}님이 맞혔어요! ${s.p2}님 마지막 기회예요.` : myTurn ? '내 차례예요.' : seat ? '상대가 생각하는 중이에요.' : `${s.turn === 1 ? s.p1 : s.p2}님 차례예요.`;
-    else if (s.status === 'over') status = s.note || '';
+    else if (s.status === 'over') status = plainNote(s);
     else status = '두 자리에 한 명씩 앉으면 시작해요.';
     $('#bb-side').innerHTML = `${seatBox(1, s.p1)}${seatBox(2, s.p2)}
       <p class="om-status ${s.status === 'over' ? 'over' : ''}">${esc(status)}</p>
@@ -130,8 +133,7 @@ const QZBaseball = (() => {
         ${seat && !playing ? '<button class="sbtn" type="button" data-act="stand">자리에서 일어나기</button>' : ''}
       </div>
       ${s.watchers.length ? `<h3>${playing ? '구경하는 사람' : '들어와 있는 사람 (아직 안 앉음)'}</h3><p class="om-watchers">${s.watchers.map(esc).join(', ')}</p>` : ''}
-      ${s.records.length ? `<h3>기록</h3><table class="w-table w-friends"><thead><tr><th>이름</th><th>승</th><th>패</th></tr></thead>
-        <tbody>${s.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${r.win}</td><td>${r.lose}</td></tr>`).join('')}</tbody></table>` : ''}`;
+`;
   }
 
   async function act(fn, args = {}) {
