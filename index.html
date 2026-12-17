@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=39">
+  <link rel="stylesheet" href="style.css?v=41">
 </head>
 <body data-track="general">
   <header class="top">
@@ -128,6 +128,26 @@
     </div>
   </main>
 
+  <!-- 타자 배틀 -->
+  <main id="typing" class="page ty-page" hidden>
+    <div class="draw-bar"><button class="link room-back" id="ty-back" type="button">← 우정 게임 고르기</button></div>
+    <div class="bb-wrap">
+      <section class="word-sheet ty-main">
+        <div class="w-title"><b>타자 배틀</b><span>같은 문장을 빠르고 정확하게</span><span class="ty-timer" id="ty-timer" hidden></span></div>
+        <div class="ty-stage">
+          <p class="ty-sentence" id="ty-sentence"></p>
+          <div class="ty-count" id="ty-count" hidden>3</div>
+        </div>
+        <input class="ty-input" id="ty-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="문장 입력">
+        <p class="say" id="ty-say" role="status"></p>
+        <div class="ty-lanes" id="ty-lanes"></div>
+        <div class="ty-result" id="ty-result" hidden></div>
+        <button class="btn ty-start" id="ty-start" type="button">시작하기</button>
+      </section>
+      <aside class="omok-side" id="ty-side"></aside>
+    </div>
+  </main>
+
   <!-- 퀴즈 방 -->
   <main id="room" class="page" hidden>
     <button class="link room-back" id="room-back" type="button" hidden>← 우정 게임 고르기</button>
@@ -159,12 +179,13 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="config.js?v=38"></script>
-  <script src="common.js?v=38"></script>
-  <script src="draw.js?v=38"></script>
-  <script src="word.js?v=38"></script>
-  <script src="omok.js?v=38"></script>
-  <script src="baseball.js?v=39"></script>
-  <script src="app.js?v=38"></script>
+  <script src="config.js?v=40"></script>
+  <script src="common.js?v=40"></script>
+  <script src="draw.js?v=40"></script>
+  <script src="word.js?v=40"></script>
+  <script src="omok.js?v=40"></script>
+  <script src="baseball.js?v=40"></script>
+  <script src="typing.js?v=41"></script>
+  <script src="app.js?v=40"></script>
 </body>
 </html>

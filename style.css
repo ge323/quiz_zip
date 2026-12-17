@@ -702,3 +702,47 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
   .bb-tables { grid-template-columns: 1fr; }
 }
 .bb-plain { color: var(--ink); font-weight: 600; }
+/* 오목: 판이 작을 때 결과 창이 판 밖(메뉴 위)으로 넘치지 않게 */
+.omok-cover { place-content: safe center; overflow: auto; gap: 4px; padding: 12px; }
+.omok-cover h2 { font-size: clamp(20px, 5.5vw, 28px); }
+.omok-cover p { font-size: clamp(12px, 3.4vw, 15px); }
+.omok-cover .btn { padding: 8px 18px; }
+.omok-cover .om-ask-btns { margin-top: 2px; }
+.om-cover-close { margin-top: 2px; }
+@media (max-height: 640px), (max-width: 460px) {
+  .omok-cover p.om-cover-ask, .omok-cover p:not(.muted-line) { margin: 0; }
+}
+
+/* ---------- 타자 배틀 ---------- */
+.ty-timer { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--sheet); font-variant-numeric: tabular-nums; }
+.ty-timer.hurry { color: var(--pen); }
+.ty-stage { position: relative; margin: 16px 0 10px; padding: 18px 16px; border-radius: 10px; background: var(--trough); min-height: 64px; }
+.ty-sentence { margin: 0; font-size: 22px; line-height: 1.6; letter-spacing: .02em; word-break: keep-all; color: var(--faint); }
+.ty-sentence span.ok { color: var(--ink); }
+.ty-sentence span.bad { color: #fff; background: var(--pen); border-radius: 3px; }
+.ty-sentence span.typing { color: var(--ink); text-decoration: underline; }
+.ty-sentence span.cur { box-shadow: inset 2px 0 0 var(--sheet); }
+.ty-wait { font-size: 15px; color: var(--pencil); }
+.ty-count { position: absolute; inset: 0; display: grid; place-items: center; font: 400 44px/1 var(--display); color: var(--sheet); background: var(--trough); border-radius: 10px; }
+.ty-input { width: 100%; box-sizing: border-box; border: 1px solid var(--rule); border-radius: 8px; background: var(--field); color: var(--ink); font: 400 20px var(--body); padding: 12px 14px; }
+.ty-input:focus { outline: 2px solid var(--sheet); outline-offset: -1px; }
+.ty-input:disabled { background: var(--trough); }
+.ty-lanes { display: grid; gap: 6px; margin-top: 10px; }
+.ty-lane { display: grid; grid-template-columns: 110px 1fr 100px; align-items: center; gap: 10px; font-size: 13px; }
+.ty-lane.me .ty-name { font-weight: 700; }
+.ty-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ty-bar { height: 8px; border-radius: 4px; background: var(--trough); overflow: hidden; }
+.ty-bar i { display: block; height: 100%; background: var(--sheet); border-radius: 4px; transition: width .4s ease-out; }
+.ty-lane.done .ty-bar i { background: var(--good); }
+.ty-res { text-align: right; color: var(--pencil); font-variant-numeric: tabular-nums; }
+.ty-lane.done .ty-res { color: var(--good); font-weight: 700; }
+.ty-result { margin-top: 14px; }
+.ty-result h3 { margin: 0 0 2px; font: 600 13px var(--body); color: var(--pencil); }
+.ty-start { margin-top: 14px; }
+@media (max-width: 760px) {
+  .ty-sentence { font-size: 18px; }
+  .ty-input { font-size: 17px; }
+  .ty-lane { grid-template-columns: 72px 1fr 84px; }
+}
+.ty-sentence { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ty-sentence span.sp.bad { background: var(--pen); }

@@ -1,0 +1,198 @@
+// 타자 배틀: 같은 문장을 동시에 치고 빠른 순서로 순위
+const QZTyping = (() => {
+  const { rpc, esc, $ } = QZ;
+
+  let token = null, me = '', onRooms = null;
+  let st = null, timer = null, active = false, clock = null;
+  let round = -1, composing = false, mistakes = 0, counted = {}, finished = false;
+  let lastSentPct = -1, lastSentAt = 0;
+  let startAt = 0, endAt = 0;
+
+  const say = (msg, ok) => { $('#ty-say').innerHTML = msg ? `<span class="${ok ? 'ok-msg' : 'err'}">${esc(msg)}</span>` : ''; };
+  const sec = (ms) => (ms / 1000).toFixed(1);
+
+  // 문장을 한 글자씩: 맞음 / 틀림 / 치는 중
+  function drawSentence() {
+    const s = st;
+    const box = $('#ty-sentence');
+    if (!s.sentence) {
+      box.innerHTML = s.status === 'countdown' ? '<span class="ty-wait">곧 문장이 나와요…</span>' : '<span class="ty-wait">시작하기를 누르면 모두에게 같은 문장이 나와요.</span>';
+      return;
+    }
+    const v = $('#ty-input').value;
+    const text = s.sentence;
+    let html = '';
+    for (let i = 0; i < text.length; i++) {
+      let cls = '';
+      if (i < v.length) {
+        if (v[i] === text[i]) cls = 'ok';
+        else if (composing && i === v.length - 1) cls = 'typing';
+        else cls = 'bad';
+      } else if (i === v.length) cls = 'cur';
+      html += `<span class="${cls}${text[i] === ' ' ? ' sp' : ''}">${esc(text[i])}</span>`;
+    }
+    box.innerHTML = html;
+  }
+
+  const correctPrefix = () => {
+    const v = $('#ty-input').value, t = st && st.sentence || '';
+    let i = 0;
+    while (i < v.length && i < t.length && v[i] === t[i]) i++;
+    return i;
+  };
+
+  // 틀린 글자 세기: 다 친 글자(조합 중인 마지막 글자 빼고)가 문장과 다르면 한 번씩
+  function countMistakes() {
+    const v = $('#ty-input').value, t = st.sentence || '';
+    const upto = composing ? v.length - 1 : v.length;
+    for (let i = 0; i < upto; i++) {
+      if (v[i] !== t[i] && counted[i] !== v[i]) { mistakes++; counted[i] = v[i]; }
+    }
+  }
+  const accuracy = () => {
+    const n = (st.sentence || '').length;
+    return Math.round((100 * n) / (n + mistakes));
+  };
+
+  async function sendProgress(force) {
+    if (!st || st.status !== 'typing' || finished) return;
+    const pct = Math.floor((100 * correctPrefix()) / st.sentence.length);
+    if (!force && (pct === lastSentPct || Date.now() - lastSentAt < 500)) return;
+    lastSentPct = pct; lastSentAt = Date.now();
+    rpc('qz_type_progress', { p_token: token, p_round: st.round, p_pct: pct }).catch(() => {});
+  }
+
+  async function tryFinish() {
+    if (!st || st.status !== 'typing' || finished) return;
+    const v = $('#ty-input').value;
+    if (v.trim() !== st.sentence) return;
+    finished = true;
+    $('#ty-input').disabled = true;
+    try {
+      const r = await rpc('qz_type_finish', { p_token: token, p_round: st.round, p_text: v.trim(), p_acc: accuracy() });
+      say(`${r.rank}등! ${r.cpm}타 · ${sec(r.ms)}초 · 정확도 ${accuracy()}%`, true);
+    } catch (ex) { finished = false; $('#ty-input').disabled = false; say(ex.message); }
+    poll();
+  }
+
+  function render() {
+    const s = st;
+    // 새 문장이면 입력 칸 비우기
+    if (s.round !== round) {
+      round = s.round; mistakes = 0; counted = {}; finished = false; lastSentPct = -1;
+      $('#ty-input').value = '';
+      say('');
+    }
+    const typing = s.status === 'typing';
+    const input = $('#ty-input');
+    const canType = typing && s.in_round && !finished && !(s.runs.find((r) => r.me) || {}).done;
+    input.disabled = !canType;
+    input.placeholder = s.status === 'countdown' ? '준비…'
+      : typing ? (s.in_round ? '위 문장을 똑같이 쳐 보세요' : '이번 문장은 구경 중이에요. 다음 문장부터 같이 해요')
+      : '시작하기를 누르면 시작해요';
+    if (canType && document.activeElement !== input) input.focus();
+    drawSentence();
+
+    // 카운트다운
+    const cd = $('#ty-count');
+    cd.hidden = s.status !== 'countdown';
+
+    // 친구들 진행 막대
+    $('#ty-lanes').innerHTML = s.runs.length ? s.runs.map((r) => `<div class="ty-lane ${r.me ? 'me' : ''} ${r.done ? 'done' : ''}">
+        <span class="ty-name">${esc(r.name)}${r.me ? ' (나)' : ''}</span>
+        <span class="ty-bar"><i style="width:${r.pct}%"></i></span>
+        <span class="ty-res">${r.done ? `${r.rank}등 · ${r.cpm}타` : `${r.pct}%`}</span></div>`).join('')
+      : '<p class="w-empty">아직 시작하지 않았어요.</p>';
+
+    // 결과 표
+    const res = $('#ty-result');
+    if (s.status === 'result') {
+      const done = s.runs.filter((r) => r.done);
+      res.innerHTML = `<h3>이번 문장 결과</h3>${done.length ? `<table class="w-table"><thead><tr><th>등수</th><th>이름</th><th>타수</th><th>정확도</th><th>시간</th></tr></thead>
+        <tbody>${done.map((r) => `<tr class="${r.me ? 'is-me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td><td><b>${r.cpm}</b>타</td><td>${r.acc}%</td><td>${sec(r.ms)}초</td></tr>`).join('')}</tbody></table>`
+        : '<p class="w-empty">아무도 다 치지 못했어요.</p>'}`;
+      res.hidden = false;
+    } else res.hidden = true;
+
+    // 시작 버튼
+    const startBtn = $('#ty-start');
+    startBtn.hidden = s.status === 'countdown' || s.status === 'typing';
+    startBtn.textContent = s.round > 0 ? '다음 문장' : '시작하기';
+
+    // 오른쪽: 들어와 있는 사람, 기록
+    $('#ty-side').innerHTML = `<h3>들어와 있는 사람</h3><p class="om-watchers">${s.online.map(esc).join(', ') || '-'}</p>
+      ${s.records.length ? `<h3>기록</h3><table class="w-table w-friends"><thead><tr><th>이름</th><th>최고</th><th>평균</th><th>1등</th></tr></thead>
+        <tbody>${s.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${r.best}</td><td>${r.avg}</td><td>${r.wins}</td></tr>`).join('')}</tbody></table>
+        <p class="w-feed-note">타수 = 1분에 누르는 자판 수 (두벌식 기준)</p>` : ''}`;
+  }
+
+  function tick() {
+    if (!st) return;
+    const now = Date.now();
+    if (st.status === 'countdown') {
+      const n = Math.max(1, Math.ceil((startAt - now) / 1000));
+      $('#ty-count').textContent = n;
+      if (now >= startAt) poll();
+    }
+    const t = $('#ty-timer');
+    if (st.status === 'typing') {
+      t.hidden = false;
+      const left = Math.max(0, Math.ceil((endAt - now) / 1000));
+      t.textContent = `${left}초 남음`;
+      t.classList.toggle('hurry', left <= 10);
+    } else t.hidden = true;
+  }
+
+  async function poll() {
+    clearTimeout(timer);
+    if (!active) return;
+    try {
+      const s = await rpc('qz_type_state', { p_token: token });
+      if (!active) { rpc('qz_leave', { p_token: token, p_track: 'typing' }).catch(() => {}); return; }
+      st = s;
+      if (s.start_in != null) startAt = Date.now() + s.start_in * 1000;
+      if (s.left != null) endAt = Date.now() + s.left * 1000;
+      if (onRooms) onRooms(s.rooms);
+      render(); tick();
+    } catch (ex) {
+      if (ex.hint === 'login') { exit(); location.reload(); return; }
+      say(ex.message);
+    }
+    timer = setTimeout(poll, st && (st.status === 'typing' || st.status === 'countdown') ? 700 : document.hidden ? 8000 : 1500);
+  }
+
+  let bound = false;
+  function bindOnce() {
+    if (bound) return;
+    bound = true;
+    const input = $('#ty-input');
+    input.addEventListener('compositionstart', () => { composing = true; });
+    input.addEventListener('compositionend', () => { composing = false; countMistakes(); drawSentence(); sendProgress(); tryFinish(); });
+    input.addEventListener('input', (e) => {
+      composing = e.isComposing || composing && e.inputType === 'insertCompositionText';
+      if (!st || !st.sentence) return;
+      countMistakes(); drawSentence(); sendProgress(); tryFinish();
+    });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); composing = false; tryFinish(); } });
+    // 붙여넣기 막기
+    ['paste', 'drop'].forEach((ev) => input.addEventListener(ev, (e) => { e.preventDefault(); say('붙여넣기는 안 돼요. 직접 쳐 주세요.'); }));
+    $('#ty-start').addEventListener('click', async () => {
+      $('#ty-start').disabled = true;
+      try { await rpc('qz_type_start', { p_token: token }); await poll(); }
+      catch (ex) { say(ex.message); }
+      finally { $('#ty-start').disabled = false; }
+    });
+  }
+
+  function enter(opts) {
+    token = opts.token; me = opts.me; onRooms = opts.onRooms;
+    bindOnce();
+    active = true; st = null; round = -1;
+    say('');
+    poll();
+    clearInterval(clock); clock = setInterval(tick, 200);
+  }
+  function exit() { active = false; clearTimeout(timer); clearInterval(clock); }
+
+  return { enter, exit };
+})();
