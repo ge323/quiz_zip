@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=43">
+  <link rel="stylesheet" href="style.css?v=44">
 </head>
 <body data-track="general">
   <header class="top">
@@ -150,6 +150,25 @@
       <aside class="omok-side" id="ty-side"></aside>
     </div>
   </main>
+    <main id="story" class="page ty-page" hidden>
+      <div class="draw-bar"><button class="link room-back" id="st-back" type="button">← 우정 게임 고르기</button></div>
+      <div class="bb-wrap">
+        <section class="word-sheet ty-main">
+          <div class="w-title"><b>단어 이야기</b><span>세 단어로 가장 그럴듯한 이야기를</span><span class="ty-timer" id="st-timer" hidden></span></div>
+          <div class="st-words" id="st-words"></div>
+          <div class="st-info" id="st-info"></div>
+          <div class="st-write" id="st-write" hidden>
+            <textarea class="st-text" id="st-text" rows="4" maxlength="400" autocomplete="off" spellcheck="false" aria-label="이야기 쓰기" placeholder="세 단어를 모두 넣어 짧은 이야기를 써 보세요"></textarea>
+            <div class="st-row"><span class="st-count" id="st-count">0 / 300자</span><button class="btn" id="st-send" type="button">내기</button></div>
+          </div>
+          <p class="say" id="st-say" role="status"></p>
+          <div class="st-people" id="st-people"></div>
+          <div class="st-entries" id="st-entries"></div>
+          <button class="btn ty-start" id="st-start" type="button">시작하기</button>
+        </section>
+        <aside class="omok-side" id="st-side"></aside>
+      </div>
+    </main>
 
   <!-- 퀴즈 방 -->
   <main id="room" class="page" hidden>
@@ -182,13 +201,14 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="config.js?v=40"></script>
-  <script src="common.js?v=40"></script>
-  <script src="draw.js?v=40"></script>
-  <script src="word.js?v=40"></script>
-  <script src="omok.js?v=40"></script>
-  <script src="baseball.js?v=40"></script>
-  <script src="typing.js?v=43"></script>
-  <script src="app.js?v=40"></script>
+  <script src="config.js?v=44"></script>
+  <script src="common.js?v=44"></script>
+  <script src="draw.js?v=44"></script>
+  <script src="word.js?v=44"></script>
+  <script src="omok.js?v=44"></script>
+  <script src="baseball.js?v=44"></script>
+  <script src="typing.js?v=44"></script>
+  <script src="story.js?v=44"></script>
+  <script src="app.js?v=44"></script>
 </body>
 </html>

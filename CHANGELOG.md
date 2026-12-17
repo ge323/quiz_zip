@@ -2,6 +2,11 @@
 
 공작소 작품 아님 (2026-12-15 사용자): 별도 GitHub 리포로 배포. Supabase는 공작소와 같은 gongjakso 프로젝트(mamunluhjcrmharnrqdz)를 쓰고, 모든 이름이 qz_ 접두사라 공작소 테이블과 안 겹침. 관리자 비밀번호 설정 완료
 
+단어 이야기 (2026-12-17, 32단계 + 사이트 v46)
+사용자 요청: 단어 몇 개로 이야기 쓰기, 가장 자연스럽고 이야기를 잘 만든 사람이 승리. 투표 vs AI 채점 → 사용자가 "Groq 무료 플랜" 선택(전에 Groq 써 봤음). xAI Grok은 상시 무료 API 없음 설명. 단어 수·시간은 답이 없어 3개·3분으로 정함
+방 story(kind story, grp friend, sort 11). qz_story(1줄: idle|writing|judging|voting|result, words, players, req_id, judge ai|vote|none, note), qz_story_entries(no 섞은 번호, body 15~300자, score, comment, votes, win), qz_story_votes, qz_story_rounds, qz_story_cfg(model, 기본 openai/gpt-oss-120b). 단어는 qz_draw_words에서 분야 다르게 3개, 최근 30판 단어 피함
+AI: Edge Function 없이 pg_net + Vault(groq_api_key). 판 끝나면 qz_story_ask가 모든 글을 번호로 한 번에 보냄(심사 기준 자연스러움40·흐름재미40·단어활용20, 태그 안 지시 무시), qz_story_read가 net._http_response에서 JSON 추출. 키 없음/429/401/파싱 실패/45초 → qz_story_fallback 투표(2명 이상, 60초, 내 글 제외) 아니면 그냥 결과
+화면 story.js: 단어 칩(넣으면 ✓), 글자 수, 고쳐서 다시 내기, 누가 냈는지, 투표 카드, 결과 카드(점수·한 줄 평·제시어 강조), 기록(1등·판·AI 평균). 테스트는 로컬에 net·vault 흉내 스키마로 함(실제 Groq 호출은 미검증). 캐시 전부 ?v=44
 타자 배틀 영어 (2026-12-17, 31단계 + 사이트 v45)
 사용자: 영어 버전, 명언 + 업무 메일 단어로, 한글·영어 동일하게, 언어 선택 → 두 언어 모두 명언 60 + 업무 메일 60. 한글 명언 = 속담 50 + 격언 10, 한글 업무 = 기존 40 + 20. 일상 30은 cat='daily'로 남기고 안 뽑음. 영어 명언은 오래된 속담·격언, 업무 문장은 직접 씀(tools/typing_sentences2.py, build_typing2.py, typing_head2.sql)
 qz_type_sentences.lang/cat, qz_type.lang. qz_type_state/start/solo_state/solo_start(token, p_lang default 'ko')(옛 1인자 버전 drop). 기록은 문장 언어로 거름. 영어 strokes = 글자 수, 화면 WPM = cpm/5
