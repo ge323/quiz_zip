@@ -83,7 +83,7 @@ const QZOmok = (() => {
   function drawCover() {
     const cover = $('#omok-cover');
     if (st && st.status === 'playing' && st.paused) {
-      cover.innerHTML = `<h2>잠깐 멈췄어요</h2><p>${esc(st.pause_by || '')}님이 다른 화면을 보고 있어요. 돌아오면 바로 이어서 해요.</p><p class="muted-line" id="om-pause-left"></p>`;
+      cover.innerHTML = `<h2>잠깐 멈췄어요</h2><p>${st.pause_by === me ? '내 차례인데 다른 화면을 보고 있었어요.' : `${esc(st.pause_by || '')}님 차례인데 다른 화면을 보고 있어요. 돌아오면 바로 이어서 해요.`}</p><p class="muted-line" id="om-pause-left"></p>`;
       cover.hidden = false;
     } else cover.hidden = true;
   }
@@ -98,7 +98,7 @@ const QZOmok = (() => {
     const pl = $('#om-pause-left');
     if (pl && st && st.paused) {
       const sec = Math.max(0, Math.ceil((pauseEnd - Date.now()) / 1000));
-      pl.textContent = `${Math.floor(sec / 60)}분 ${String(sec % 60).padStart(2, '0')}초 안에 돌아오지 않으면 자리를 비운 사람이 져요.`;
+      pl.textContent = `${Math.floor(sec / 60)}분 ${String(sec % 60).padStart(2, '0')}초 안에 돌아오지 않으면 차례인 사람이 져요.`;
     }
   }
 
@@ -106,7 +106,8 @@ const QZOmok = (() => {
   function goAway() {
     if (!playingSeat() || blurAway) return;
     blurAway = true;
-    awayFrozen = st.paused ? null : Math.max(0, (deadline - Date.now()) / 1000);
+    // 내 차례일 때만 내 화면 시계를 멈춰요 (상대 차례면 상대 시간은 계속 가요)
+    awayFrozen = !st.paused && st.my_color === st.turn ? Math.max(0, (deadline - Date.now()) / 1000) : null;
     clearTimeout(timer);
     rpc('qz_omok_away', { p_token: token, p_away: true }, { keepalive: true }).catch(() => {});
   }
