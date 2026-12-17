@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=49">
+  <link rel="stylesheet" href="style.css?v=50">
 </head>
 <body data-track="general">
   <header class="top">
@@ -202,11 +202,15 @@
           <p class="w-mode-desc" id="sp-mode-desc"></p>
           <div id="sp-head"></div>
           <div class="tw-log" id="sp-log"></div>
-          <form class="tw-form" id="sp-form" autocomplete="off" hidden>
-            <input class="tw-input" id="sp-input" maxlength="300" autocomplete="off" spellcheck="false" aria-label="질문 또는 정답" placeholder="예/아니요 질문, 또는 알아낸 사연을 써서 '정답 말하기'">
-            <button class="btn" type="submit">질문하기</button>
-            <button class="btn ghost" id="sp-guess" type="button">정답 말하기</button>
-            <button class="link tw-give" id="sp-give" type="button">포기</button>
+          <form class="sp-form" id="sp-form" autocomplete="off" hidden>
+            <div class="sp-imode" id="sp-imode" role="tablist" aria-label="입력 종류">
+              <button type="button" data-im="q">질문하기</button><button type="button" data-im="solve">정답 말하기</button>
+              <button class="link tw-give" id="sp-give" type="button">포기</button>
+            </div>
+            <div class="sp-inrow">
+              <input class="tw-input" id="sp-input" maxlength="300" autocomplete="off" spellcheck="false" aria-label="질문 또는 정답">
+              <button class="btn" id="sp-send" type="submit">질문하기</button>
+            </div>
           </form>
           <p class="say" id="sp-say" role="status"></p>
           <div class="tw-end" id="sp-end" hidden></div>
@@ -258,7 +262,7 @@
   <script src="typing.js?v=44"></script>
   <script src="story.js?v=45"></script>
   <script src="twenty.js?v=46"></script>
-  <script src="soup.js?v=49"></script>
+  <script src="soup.js?v=50"></script>
   <script src="app.js?v=49"></script>
 </body>
 </html>
