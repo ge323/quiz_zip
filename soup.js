@@ -23,8 +23,8 @@ const QZSoup = (() => {
     $('#sp-imode').querySelectorAll('[data-im]').forEach((b) => b.classList.toggle('on', b.dataset.im === inputMode));
     const inp = $('#sp-input');
     inp.placeholder = inputMode === 'q'
-      ? '예/아니요로 답할 수 있는 질문 (예: 민수는 누군가를 도와주고 있었어?)'
-      : '알아낸 사연을 한두 문장으로 (예: ○○ 때문에 ○○하려고 그랬다)';
+      ? '예/아니요 질문 (예: 사람과 관련 있어?)'
+      : '알아낸 사연을 문장으로 써 주세요';
     $('#sp-send').textContent = inputMode === 'q' ? '질문하기' : '정답 말하기';
     $('#sp-form').classList.toggle('solve', inputMode === 'solve');
   }
