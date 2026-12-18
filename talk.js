@@ -22,7 +22,7 @@ const QZTalk = (() => {
     // 질문 카드
     $('#tk-q').innerHTML = q
       ? `<div class="tk-card"><span class="tk-cat">${esc(q.cat)}${q.spicy ? ' · 매운맛' : ''}</span><p>${esc(q.text)}</p></div>`
-      : '<div class="tk-intro"><p>밸런스 질문이 나오면 <b>몰래 고르고 이유를 한 줄</b> 써요. 모두 고르면 한꺼번에 공개!</p><p class="tk-sub">공개 뒤에는 반박하고, 설득당하면 마음을 바꿔요. 상대를 내 쪽으로 넘어오게 하면 설득 점수.</p></div>';
+      : '<div class="tk-intro"><p>밸런스 질문이 나오면 <b>몰래 고르고 이유를 한 줄</b> 써요. 모두 고르면 한꺼번에 공개!</p><p class="tk-sub">공개 뒤에는 자유롭게 토론해요. 얘기하다 생각이 바뀌면 마음을 바꿔도 돼요.</p></div>';
 
     // 고르기
     const canPick = q && (picking || (talking && !mine));
@@ -104,13 +104,10 @@ const QZTalk = (() => {
 
     // 오른쪽
     $('#tk-side').innerHTML = `<h3>들어와 있는 사람</h3><p class="om-watchers">${s.online.map(esc).join(', ') || '-'}</p>
-      ${s.match.length ? `<h3>나와 통하는 정도</h3><ul class="tk-match">${s.match.map((m) => {
+      ${s.match.length ? `<h3>나와 통하는 정도</h3><p class="w-feed-note">같은 보기를 고른 비율이에요.</p><ul class="tk-match">${s.match.map((m) => {
         const pct = Math.round((m.same * 100) / m.n);
         return `<li><span>${esc(m.name)}</span><span class="tk-bar"><i style="width:${pct}%"></i></span><b>${pct}%</b><small>${m.n}문제</small></li>`;
       }).join('')}</ul>` : ''}
-      ${s.records.length ? `<h3>기록</h3><table class="w-table w-friends"><thead><tr><th>이름</th><th>설득</th><th>바꿈</th><th>판</th></tr></thead>
-        <tbody>${s.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${r.won}</td><td>${r.moved}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>
-        <p class="w-feed-note">설득 = 내 쪽으로 넘어온 사람 수 · 바꿈 = 내가 마음을 바꾼 횟수</p>` : ''}
       <p class="w-feed-note">질문은 모두 새로 지은 거예요. 매운맛은 연애 심화·이별 질문이 섞여요.</p>`;
   }
 
