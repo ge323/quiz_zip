@@ -894,3 +894,54 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
   .sp-row .sp-badge { font-size: 12px; padding: 3px 4px; }
   .sp-row .sp-who { font-size: 11px; }
 }
+
+/* ---------- 십이층 ---------- */
+.tk-card { margin: 14px 0 10px; padding: 18px 20px; border-radius: 8px; background: var(--sheet-tint); }
+.tk-cat { font-size: 12px; font-weight: 700; color: var(--sheet); }
+.tk-card p { margin: 6px 0 0; font-size: 20px; font-weight: 700; line-height: 1.55; color: var(--ink); }
+.tk-intro p { margin: 14px 0 0; font-size: 15px; line-height: 1.7; color: var(--ink); }
+.tk-intro .tk-sub { margin-top: 4px; font-size: 13px; color: var(--pencil); }
+.tk-opts { display: grid; gap: 8px; margin: 6px 0 10px; grid-template-columns: repeat(2, 1fr); }
+.tk-opts.n3 { grid-template-columns: repeat(3, 1fr); }
+.tk-opt { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 14px; border-radius: 8px; border: 1.5px solid var(--rule); background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); cursor: pointer; }
+.tk-opt b { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--trough); color: var(--pencil); }
+.tk-opt:hover { border-color: var(--sheet); }
+.tk-opt.on { border-color: var(--sheet); background: var(--sheet-tint); }
+.tk-opt.on b { background: var(--sheet); color: var(--paper); }
+.tk-wait { margin-top: 6px; }
+.tk-mine { margin: 0; padding: 12px 14px; border-radius: 8px; border: 1.5px solid var(--sheet); font-size: 15px; color: var(--ink); }
+.tk-mine b { color: var(--sheet); margin-right: 6px; }
+.tk-mine span { display: block; margin-top: 4px; font-size: 13px; color: var(--pencil); }
+.tk-waiting { font-size: 13px; color: var(--pencil); }
+.tk-waiting .link, .tk-skip { font-size: 13px; margin-left: 6px; }
+.tk-cols { display: grid; gap: 10px; margin-top: 8px; grid-template-columns: repeat(2, 1fr); }
+.tk-cols.n3 { grid-template-columns: repeat(3, 1fr); }
+.tk-col { border: 1px solid var(--rule); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; }
+.tk-col.mine { border: 1.5px solid var(--sheet); }
+.tk-col header { display: flex; gap: 8px; font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.45; }
+.tk-col header b { color: var(--sheet); }
+.tk-bar { display: block; height: 6px; border-radius: 3px; background: var(--trough); overflow: hidden; }
+.tk-bar i { display: block; height: 100%; background: var(--sheet); }
+.tk-col .tk-bar { margin-top: 10px; }
+.tk-count { margin: 4px 0 6px; font-size: 12px; color: var(--pencil); }
+.tk-col ul { list-style: none; margin: 0; padding: 0; flex: 1; }
+.tk-col li { padding: 6px 0; border-top: 1px dashed var(--rule); }
+.tk-name { display: block; font-size: 13px; font-weight: 700; color: var(--ink); }
+.tk-name em { font-style: normal; font-weight: 500; font-size: 11px; color: var(--sheet); }
+.tk-reason { display: block; font-size: 14px; line-height: 1.55; color: var(--ink); }
+.tk-switch { margin-top: 10px; font-size: 13px; padding: 8px; }
+.tk-chat { list-style: none; margin: 12px 0 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.tk-chat li { display: flex; gap: 8px; padding: 6px 2px; font-size: 14px; line-height: 1.55; }
+.tk-chat .tk-who { flex: none; min-width: 52px; font-size: 12px; font-weight: 700; color: var(--pencil); padding-top: 2px; }
+.tk-chat li.me .tk-who { color: var(--sheet); }
+.tk-chat .tk-text { color: var(--ink); overflow-wrap: anywhere; }
+.tk-chat .tk-sys { justify-content: center; font-size: 12px; color: var(--pencil); background: var(--trough); border-radius: 6px; }
+.tk-talk { margin-top: 8px; }
+.tk-match { list-style: none; margin: 6px 0 0; padding: 0; }
+.tk-match li { display: grid; grid-template-columns: 56px 1fr 40px; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; color: var(--ink); }
+.tk-match small { grid-column: 2 / 4; font-size: 11px; color: var(--faint); margin-top: -4px; }
+@media (max-width: 600px) {
+  .tk-opts, .tk-opts.n3, .tk-cols, .tk-cols.n3 { grid-template-columns: 1fr; }
+  .tk-card p { font-size: 18px; }
+}
+.tk-chat li.tk-sys { display: block; text-align: center; }

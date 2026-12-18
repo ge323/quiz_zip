@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
-  <link rel="stylesheet" href="style.css?v=50">
+  <link rel="stylesheet" href="style.css?v=52">
 </head>
 <body data-track="general">
   <header class="top">
@@ -220,6 +220,33 @@
         <aside class="omok-side" id="sp-side"></aside>
       </div>
     </main>
+    <main id="talk" class="page ty-page" hidden>
+      <div class="draw-bar"><button class="link room-back" id="tk-back" type="button">← 우정 게임 고르기</button></div>
+      <div class="bb-wrap">
+        <section class="word-sheet ty-main">
+          <div class="w-title"><b>십이층</b><span>고르고, 이유 말하고, 설득하기</span>
+            <span class="seg w-mode" id="tk-spicy" role="group" aria-label="맛"><button type="button" data-sp="0">순한 맛</button><button type="button" data-sp="1">매운맛</button></span></div>
+          <div id="tk-q"></div>
+          <form class="tk-pick" id="tk-pick" autocomplete="off" hidden>
+            <div class="tk-opts" id="tk-opts"></div>
+            <div class="sp-inrow"><input class="tw-input" id="tk-reason" maxlength="120" autocomplete="off" spellcheck="false" aria-label="고른 이유" placeholder="왜? 한 줄로 (공개 전까지 아무도 못 봐요)">
+              <button class="btn" type="submit">고르기</button></div>
+          </form>
+          <div class="tk-wait" id="tk-wait" hidden></div>
+          <div class="st-people" id="tk-people"></div>
+          <div id="tk-board" hidden></div>
+          <ul class="tk-chat" id="tk-chat" hidden></ul>
+          <form class="sp-inrow tk-talk" id="tk-talk" autocomplete="off" hidden>
+            <input class="tw-input" id="tk-msg" maxlength="200" autocomplete="off" spellcheck="false" aria-label="반박이나 한마디" placeholder="반박이나 한마디">
+            <button class="btn" type="submit">보내기</button>
+          </form>
+          <p class="say" id="tk-say" role="status"></p>
+          <p class="st-ask" id="tk-ask" hidden></p>
+          <button class="btn ty-start" id="tk-start" type="button">시작하기</button>
+        </section>
+        <aside class="omok-side" id="tk-side"></aside>
+      </div>
+    </main>
 
   <!-- 퀴즈 방 -->
   <main id="room" class="page" hidden>
@@ -263,6 +290,7 @@
   <script src="story.js?v=45"></script>
   <script src="twenty.js?v=46"></script>
   <script src="soup.js?v=51"></script>
-  <script src="app.js?v=49"></script>
+  <script src="talk.js?v=52"></script>
+  <script src="app.js?v=52"></script>
 </body>
 </html>
