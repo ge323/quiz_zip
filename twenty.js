@@ -111,7 +111,21 @@ const QZTwenty = (() => {
       ${s.records.length ? `<h3>개인 기록</h3><table class="w-table w-friends"><thead><tr><th>이름</th><th>맞힘</th><th>판</th><th>평균</th></tr></thead>
         <tbody>${s.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${r.won}</td><td>${r.n}</td><td>${r.avg == null ? '-' : `${r.avg}번`}</td></tr>`).join('')}</tbody></table>
         <p class="w-feed-note">평균 = 맞힐 때까지 쓴 질문 수</p>` : ''}
-      <p class="w-feed-note">AI(Groq)는 예·아니요·애매해요만 답해요. 정답 확인은 서버가 해요.</p>`;
+      <p class="w-feed-note">AI(Groq)는 예·아니요·애매해요만 답해요. 정답 확인은 서버가 해요.</p>
+      ${notes(g)}`;
+  }
+
+  // 단서 정리: 지금까지 '예'를 받은 질문 + 애매해요 + 이미 틀린 정답 (자동으로 모임)
+  function notes(g) {
+    if (!g) return '';
+    const bad = wrongIds(g);
+    const pick = (a) => g.log.filter((q) => q.kind === 'q' && q.answer === a && !bad.has(q.id));
+    const yes = pick('yes'), maybe = pick('maybe');
+    const tried = g.log.filter((q) => q.kind === 'guess' && q.answer === 'wrong');
+    return `<div class="tw-notes"><h3>단서 정리 <small>분야 ${esc(g.category)}</small></h3>
+      ${yes.length ? `<ul class="tw-yes">${yes.map((q) => `<li>${esc(q.text)}</li>`).join('')}</ul>` : '<p class="w-empty">‘예’를 받은 질문이 여기 모여요.</p>'}
+      ${maybe.length ? `<p class="tw-notes-sub">애매해요</p><ul class="tw-maybe">${maybe.map((q) => `<li>${esc(q.text)}</li>`).join('')}</ul>` : ''}
+      ${tried.length ? `<p class="tw-notes-sub">이미 틀린 답</p><p class="tw-tried">${tried.map((q) => `<span>${esc(q.text)}</span>`).join('')}</p>` : ''}</div>`;
   }
 
   async function poll() {

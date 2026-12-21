@@ -2,6 +2,11 @@
 
 공작소 작품 아님 (2026-12-15 사용자): 별도 GitHub 리포로 배포. Supabase는 공작소와 같은 gongjakso 프로젝트(mamunluhjcrmharnrqdz)를 쓰고, 모든 이름이 qz_ 접두사라 공작소 테이블과 안 겹침. 관리자 비밀번호 설정 완료
 
+스무고개 단서 정리 (2026-12-21, 사이트 v61, SQL 없음)
+41단계 실제 결과: 공항 판에서 '물이 있습니까?' 등 2개 판정 오류는 잡았지만 '건물입니까?→아니요'는 안 잡힘 → AI가 새로 '애매/아니요'로 답했을 가능성(정반대만 오류로 침) 설명, 확인 SQL 안내, '다시 보니 애매했던 답' 따로 보여 주기 제안(답 없음)
+사용자: 오른쪽 빈 공간에 '예' 받은 질문 자동 정리 → twenty.js notes(g): 단서 정리(분야, ✓ 예 질문, ~ 애매해요, 이미 틀린 답 취소선 칩, 판정 오류 판정 받은 줄 제외). 상황 퍼즐 단서 노트와 따로(tw-notes 클래스). 캐시 twenty.js·style.css ?v=57
+'납득 안 가요' 다시 판단 방식 (2026-12-21, 41단계, 사이트 변경 없음)
+사용자 제보: 실제 공항 판에서 해명이 "모든 답변이 잘 맞았다·오류 없음"(건물→아니요 오답인데) → 원인: 예전 답을 보여 주고 '틀린 것만 골라라'라 AI가 자기 답을 감쌈. 41단계: 예전 답을 숨기고 질문만 줘서 새로 답하게(answers:[{id,answer,why}], gpt-oss면 reasoning_effort high, max_tokens 6000, 60초), 서버 qz_ai_flip로 정반대일 때만 오류(yes↔no, irrelevant→yes/no, correct↔wrong, close↔wrong; maybe·partly로 바뀐 건 아님), qz_ai_appeal_build가 요약 문장 생성. 40단계 방식 해명은 지워 다시 누를 수 있게(새 해명엔 v41 표시). Groq reasoning_effort 지원은 문서로 확인(low/medium/high). 이 환경에선 Groq 실제 호출 불가
 AI 판정 '납득 안 가요' + 분야 나누기 (2026-12-21, 40단계 + 사이트 v59)
 사용자 제보: 스무고개 정답 '공항'인데 '건물입니까?→아니요', '물이 있습니까?→예' 등 오답, 분야 '자연·장소'라 자연으로 오해 → 사용자 선택: 끝난 뒤 '납득 안 가요'만(푸는 중 이의·관리자 신고는 안 함), 상황 퍼즐에도. 이어서 "자연 or 장소 따로"
 40단계: qz_draw_words.tw_cat(자연 48/장소 34, 스무고개 표시·AI 프롬프트만, 그림 맞히기는 그대로). qz_tw_games·qz_soup_games에 appeal_req, appeal jsonb, appeal_by, void. qz_ai_json, qz_ai_review(Groq 1회, twenty_model), qz_tw_appeal/qz_soup_appeal(끝난 판, 한 번), *_appeal_read(poll 끝에서 호출, wrong 있으면 void). poll·game_json(log에 id, appeal, void)·send·state(기록·협동 최근에서 void 제외) 재정의(34·35 원본에서 추출해 패치, tools/build_appeal.py)

@@ -962,3 +962,15 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 .ap-list small { display: block; color: var(--pencil); }
 .ap-note { margin: 8px 0 0; font-size: 12px; color: var(--faint); }
 .ap-tag { display: inline-block; margin-left: 4px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; color: var(--pen); background: color-mix(in srgb, var(--pen) 12%, transparent); vertical-align: 1px; }
+
+/* 스무고개 단서 정리 (오른쪽) */
+.tw-notes { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.tw-notes h3 small { font-weight: 500; font-size: 11px; color: var(--faint); margin-left: 4px; }
+.tw-notes ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.tw-notes li { position: relative; padding: 4px 0 4px 16px; font-size: 13px; line-height: 1.5; color: var(--ink); }
+.tw-yes li::before { content: '✓'; position: absolute; left: 0; color: var(--good); font-weight: 700; }
+.tw-maybe li { color: var(--pencil); }
+.tw-maybe li::before { content: '~'; position: absolute; left: 2px; color: var(--sheet); font-weight: 700; }
+.tw-notes-sub { margin: 10px 0 0; font-size: 12px; font-weight: 700; color: var(--pencil); }
+.tw-tried { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
+.tw-tried span { font-size: 12px; padding: 2px 8px; border-radius: 999px; color: var(--pen); background: color-mix(in srgb, var(--pen) 10%, transparent); text-decoration: line-through; }
