@@ -974,3 +974,10 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
 .tw-notes-sub { margin: 10px 0 0; font-size: 12px; font-weight: 700; color: var(--pencil); }
 .tw-tried { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
 .tw-tried span { font-size: 12px; padding: 2px 8px; border-radius: 999px; color: var(--pen); background: color-mix(in srgb, var(--pen) 10%, transparent); text-decoration: line-through; }
+.tw-notes { margin-top: 12px; padding-top: 12px; }
+.tw-fold { margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.tw-fold > summary { cursor: pointer; list-style: none; font-size: 13px; font-weight: 700; color: var(--pencil); display: flex; align-items: center; gap: 6px; }
+.tw-fold > summary::-webkit-details-marker { display: none; }
+.tw-fold > summary::before { content: '▶'; font-size: 9px; color: var(--faint); transition: transform .15s; }
+.tw-fold[open] > summary::before { transform: rotate(90deg); }
+.tw-fold > table { margin-top: 6px; }

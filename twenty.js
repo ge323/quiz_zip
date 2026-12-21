@@ -7,6 +7,8 @@ const QZTwenty = (() => {
   let mode = 'coop';
   try { mode = localStorage.getItem('qz-tw-mode') === 'solo' ? 'solo' : 'coop'; } catch (e) { /* 저장소를 못 쓰면 협동 */ }
   let gameId = null, sending = false, giveArmed = false, lastLen = 0;
+  let foldOpen = {};
+  try { foldOpen = JSON.parse(localStorage.getItem('qz-tw-fold') || '{}'); } catch (e) { /* 무시 */ }
 
   const say = (msg, ok) => { $('#tw-say').innerHTML = msg ? `<span class="${ok ? 'ok-msg' : 'err'}">${esc(msg)}</span>` : ''; };
   const ANS = {
@@ -104,15 +106,18 @@ const QZTwenty = (() => {
 
     // 오른쪽
     const recent = mode === 'coop' && s.coop_recent.length
-      ? `<h3>협동 최근 문제</h3><table class="w-table w-friends"><tbody>${s.coop_recent.map((r) => `<tr><td>${esc(r.word)}</td><td>${r.status === 'won' ? `성공 · ${r.asked}번` : r.status === 'lost' ? '실패' : '포기'}</td><td>${r.status === 'won' ? esc(r.by || '') : ''}</td></tr>`).join('')}</tbody></table>` : '';
+      ? `<table class="w-table w-friends"><tbody>${s.coop_recent.map((r) => `<tr><td>${esc(r.word)}</td><td>${r.status === 'won' ? `성공 · ${r.asked}번` : r.status === 'lost' ? '실패' : '포기'}</td><td>${r.status === 'won' ? esc(r.by || '') : ''}</td></tr>`).join('')}</tbody></table>` : '';
+    // 협동 최근 문제·개인 기록은 접어 둘 수 있게 (펼침 상태는 이 브라우저에 기억)
+    const fold = (key, title, body) => body ? `<details class="tw-fold" data-fold="${key}" ${foldOpen[key] ? 'open' : ''}><summary>${title}</summary>${body}</details>` : '';
+    const recBody = s.records.length ? `<table class="w-table w-friends"><thead><tr><th>이름</th><th>맞힘</th><th>판</th><th>평균</th></tr></thead>
+        <tbody>${s.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${r.won}</td><td>${r.n}</td><td>${r.avg == null ? '-' : `${r.avg}번`}</td></tr>`).join('')}</tbody></table>
+        <p class="w-feed-note">평균 = 맞힐 때까지 쓴 질문 수</p>` : '';
     $('#tw-side').innerHTML = `<h3>${mode === 'coop' ? '같이 푸는 사람' : '협동 모드에 있는 사람'}</h3><p class="om-watchers">${s.online.map(esc).join(', ') || '-'}</p>
       ${s.solo_people.length ? `<p class="w-feed-note">개인 모드: ${s.solo_people.map(esc).join(', ')}</p>` : ''}
-      ${recent}
-      ${s.records.length ? `<h3>개인 기록</h3><table class="w-table w-friends"><thead><tr><th>이름</th><th>맞힘</th><th>판</th><th>평균</th></tr></thead>
-        <tbody>${s.records.map((r) => `<tr class="${r.name === me ? 'is-me' : ''}"><td>${esc(r.name)}</td><td>${r.won}</td><td>${r.n}</td><td>${r.avg == null ? '-' : `${r.avg}번`}</td></tr>`).join('')}</tbody></table>
-        <p class="w-feed-note">평균 = 맞힐 때까지 쓴 질문 수</p>` : ''}
-      <p class="w-feed-note">AI(Groq)는 예·아니요·애매해요만 답해요. 정답 확인은 서버가 해요.</p>
-      ${notes(g)}`;
+      ${notes(g)}
+      ${fold('recent', '협동 최근 문제', recent)}
+      ${fold('records', '개인 기록', recBody)}
+      <p class="w-feed-note">AI(Groq)는 예·아니요·애매해요만 답해요. 정답 확인은 서버가 해요.</p>`;
   }
 
   // 단서 정리: 지금까지 '예'를 받은 질문 + 애매해요 + 이미 틀린 정답 (자동으로 모임)
@@ -187,6 +192,12 @@ const QZTwenty = (() => {
       } catch (ex) { say(ex.message); }
       finally { $('#tw-start').disabled = false; }
     });
+    $('#tw-side').addEventListener('toggle', (e) => {
+      const d = e.target.closest && e.target.closest('[data-fold]');
+      if (!d) return;
+      foldOpen[d.dataset.fold] = d.open;
+      try { localStorage.setItem('qz-tw-fold', JSON.stringify(foldOpen)); } catch (er) { /* 무시 */ }
+    }, true);
     $('#tw-mode').addEventListener('click', (e) => {
       const b = e.target.closest('[data-mode]');
       if (!b || b.dataset.mode === mode) return;
