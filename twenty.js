@@ -16,6 +16,27 @@ const QZTwenty = (() => {
     limit: ['AI 무료 한도 초과 (안 셈)', 'skip'],
   };
 
+
+  // '납득 안 가요': 끝난 판을 AI가 다시 보고 해명. 틀린 답이 있었으면 판정 오류로 기록에서 뺌
+  function appealHtml(g, labels) {
+    const a = g.appeal;
+    if (!a) return `<div class="ap-box"><button class="btn ghost ap-btn" data-appeal type="button">납득 안 가요</button><span class="ap-hint">AI가 정답 기준으로 지난 답을 다시 살펴보고 해명해요</span></div>`;
+    if (a.waiting) return '<div class="ap-box"><p class="ap-wait">AI가 지난 답을 다시 살펴보는 중이에요…</p></div>';
+    if (a.error) return `<div class="ap-box"><p class="ap-wait">해명을 받지 못했어요${a.error === '429' ? ' (AI 무료 한도 초과)' : ''}.</p><button class="btn ghost ap-btn" data-appeal type="button">다시 요청</button></div>`;
+    const byId = {};
+    g.log.forEach((q) => { byId[q.id] = q; });
+    const wrong = (a.wrong || []).filter((w) => byId[w.id]);
+    return `<div class="ap-box done"><p class="ap-sum">${esc(a.summary || '')}</p>
+      ${wrong.length ? `<ul class="ap-list">${wrong.map((w) => {
+        const q = byId[w.id];
+        return `<li><b>“${esc(q.text)}”</b><span><s>${esc(labels[q.answer] || q.answer)}</s> → <em>${esc(labels[w.should] || w.should)}</em></span><small>${esc(w.why || '')}</small></li>`;
+      }).join('')}</ul>` : ''}
+      <p class="ap-note">${g.void ? '판정 오류가 있었던 판이라 기록에서 뺐어요.' : 'AI가 다시 봐도 판정에 문제는 없었어요.'}</p></div>`;
+  }
+  function wrongIds(g) {
+    return new Set(g && g.appeal && g.appeal.wrong ? g.appeal.wrong.map((w) => w.id) : []);
+  }
+
   function render() {
     const s = st, g = s.game;
     $('#tw-mode').querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
@@ -35,12 +56,13 @@ const QZTwenty = (() => {
 
     // 질문 기록 (최신이 아래)
     const log = g ? g.log : [];
+    const bad = wrongIds(g);
     $('#tw-log').innerHTML = log.length ? `<table class="w-table tw-table"><thead><tr><th>#</th><th>질문</th>${mode === 'coop' ? '<th>누가</th>' : ''}<th>AI 답</th></tr></thead><tbody>
       ${log.map((q, i) => {
         const a = q.answer ? ANS[q.answer] || [q.answer, 'skip'] : ['생각 중…', 'wait'];
         return `<tr class="tw-${a[1]} ${q.kind === 'guess' ? 'tw-guess' : ''}"><td class="w-seq">${i + 1}</td>
           <td>${q.kind === 'guess' ? '<span class="tw-tag">정답?</span> ' : ''}${esc(q.text)}</td>
-          ${mode === 'coop' ? `<td class="w-who">${esc(q.name)}</td>` : ''}<td class="tw-ans">${esc(a[0])}</td></tr>`;
+          ${mode === 'coop' ? `<td class="w-who">${esc(q.name)}</td>` : ''}<td class="tw-ans">${esc(a[0])}${bad.has(q.id) ? ' <span class="ap-tag">판정 오류</span>' : ''}</td></tr>`;
       }).join('')}</tbody></table>` : (g ? '<p class="w-empty">첫 질문을 해 보세요. 예) 살아 있는 거야? 손에 들 수 있어?</p>' : '');
     if (log.length !== lastLen) { lastLen = log.length; const box = $('#tw-log'); box.scrollTop = box.scrollHeight; }
 
@@ -54,7 +76,7 @@ const QZTwenty = (() => {
       const msg = g.status === 'won'
         ? (mode === 'coop' ? `${esc(g.solved_by)}님이 맞혔어요! 모두 성공` : `맞혔어요! 질문 ${g.asked}번 만에`)
         : g.status === 'lost' ? '질문 20번을 다 썼어요' : `${mode === 'coop' ? `${esc(g.solved_by)}님이 ` : ''}포기했어요`;
-      end.innerHTML = `<p class="tw-result ${g.status === 'won' ? 'won' : ''}">${msg}</p><p class="tw-answer">정답은 <b>${esc(g.answer)}</b></p>`;
+      end.innerHTML = `<p class="tw-result ${g.status === 'won' ? 'won' : ''}">${msg}</p><p class="tw-answer">정답은 <b>${esc(g.answer)}</b></p>` + appealHtml(g, { yes: '예', no: '아니요', maybe: '애매해요' });
       end.hidden = false;
     } else end.hidden = true;
 
@@ -107,7 +129,7 @@ const QZTwenty = (() => {
       if (ex.hint === 'login') { exit(); location.reload(); return; }
       say(ex.message);
     }
-    const thinking = st && st.game && st.game.log.some((q) => !q.answer);
+    const thinking = st && st.game && (st.game.log.some((q) => !q.answer) || (st.game.appeal && st.game.appeal.waiting));
     timer = setTimeout(poll, document.hidden ? 10000 : thinking ? 800 : mode === 'coop' ? 2000 : 4000);
   }
 
@@ -131,6 +153,12 @@ const QZTwenty = (() => {
     bound = true;
     $('#tw-form').addEventListener('submit', (e) => { e.preventDefault(); send(false); });
     $('#tw-guess').addEventListener('click', () => send(true));
+    $('#tw-end').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-appeal]');
+      if (!b || !gameId) return;
+      b.disabled = true;
+      try { await rpc('qz_tw_appeal', { p_token: token, p_game: gameId }); await poll(); } catch (ex) { say(ex.message); b.disabled = false; }
+    });
     $('#tw-give').addEventListener('click', async () => {
       if (!giveArmed) { giveArmed = true; render(); setTimeout(() => { giveArmed = false; if (st) render(); }, 4000); return; }
       giveArmed = false;

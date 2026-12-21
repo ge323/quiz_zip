@@ -895,7 +895,7 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
   .sp-row .sp-who { font-size: 11px; }
 }
 
-/* ---------- 십이층 ---------- */
+/* ---------- 입이층 ---------- */
 .tk-card { margin: 14px 0 10px; padding: 18px 20px; border-radius: 8px; background: var(--sheet-tint); }
 .tk-cat { font-size: 12px; font-weight: 700; color: var(--sheet); }
 .tk-card p { margin: 6px 0 0; font-size: 20px; font-weight: 700; line-height: 1.55; color: var(--ink); }
@@ -945,3 +945,20 @@ html::after { content: ""; position: fixed; inset: 0; background: #000; opacity:
   .tk-card p { font-size: 18px; }
 }
 .tk-chat li.tk-sys { display: block; text-align: center; }
+.tk-endrow { margin: 10px 0 0; font-size: 12px; color: var(--faint); } .tk-end { font-size: 12px; margin-left: 6px; color: var(--pen); }
+
+/* ---------- AI 판정 '납득 안 가요' ---------- */
+.ap-box { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--rule); }
+.ap-btn { padding: 7px 14px; font-size: 13px; }
+.ap-hint { margin-left: 10px; font-size: 12px; color: var(--faint); }
+.ap-wait { margin: 0; font-size: 13px; color: var(--pencil); }
+.ap-box .ap-wait + .ap-btn { margin-top: 8px; }
+.ap-sum { margin: 0; font-size: 14px; line-height: 1.65; color: var(--ink); }
+.ap-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.ap-list li { padding: 8px 0; border-top: 1px solid var(--rule); font-size: 13px; line-height: 1.55; }
+.ap-list b { display: block; color: var(--ink); font-weight: 600; }
+.ap-list s { color: var(--pen); }
+.ap-list em { font-style: normal; font-weight: 700; color: var(--good); }
+.ap-list small { display: block; color: var(--pencil); }
+.ap-note { margin: 8px 0 0; font-size: 12px; color: var(--faint); }
+.ap-tag { display: inline-block; margin-left: 4px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; color: var(--pen); background: color-mix(in srgb, var(--pen) 12%, transparent); vertical-align: 1px; }
