@@ -2,6 +2,8 @@
 
 공작소 작품 아님 (2026-12-15 사용자): 별도 GitHub 리포로 배포. Supabase는 공작소와 같은 gongjakso 프로젝트(mamunluhjcrmharnrqdz)를 쓰고, 모든 이름이 qz_ 접두사라 공작소 테이블과 안 겹침. 관리자 비밀번호 설정 완료
 
+스무고개 정답 말하기 무료 (2026-12-21, 42단계 + 사이트 v63)
+사용자: 정답 말하기는 20번에 포함 안 되게 → 42단계: qz_tw_games.final_guesses, qz_tw_ask 재정의(정답·틀린 정답 모두 asked 증가 없음, 20번 다 쓰면 질문은 막고 정답만, 그때 틀리면 final_guesses+1), qz_tw_poll(실패 조건 asked≥20 AND final_guesses≥3), qz_tw_game_json에 final_left. 내가 정한 것: 20번 뒤 마지막 정답 기회 3번(안 그러면 20번째 질문 직후 바로 실패라서). 화면: '마지막 정답 기회 N번', 질문하기 비활성, 실패 문구. 캐시 twenty.js·style.css ?v=59
 스무고개 오른쪽 접기 (2026-12-21, 사이트 v62, SQL 없음)
 사용자: 협동 최근 문제·개인 기록은 ▼로 접게(덜 중요) → <details class="tw-fold"> 기본 접힘, 펼침 상태 localStorage qz-tw-fold(폴링·새로고침에도 유지, toggle 캡처 리스너). 단서 정리를 사람 목록 바로 아래로 올림. 캐시 twenty.js·style.css ?v=58
 스무고개 단서 정리 (2026-12-21, 사이트 v61, SQL 없음)

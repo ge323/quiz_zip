@@ -43,7 +43,7 @@ const QZTwenty = (() => {
     const s = st, g = s.game;
     $('#tw-mode').querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
     $('#tw-mode-desc').textContent = mode === 'coop'
-      ? '들어와 있는 사람이 한 문제를 같이 풀어요. 질문 20번을 함께 쓰고, 누가 맞히면 모두 성공이에요.'
+      ? '들어와 있는 사람이 한 문제를 같이 풀어요. 질문 20번을 함께 쓰고(정답 말하기는 안 세요), 누가 맞히면 모두 성공이에요.'
       : '나만의 문제를 풀어요. 친구 화면에는 결과만 기록돼요.';
 
     if (!g || (g.id !== gameId)) { giveArmed = false; }
@@ -52,7 +52,7 @@ const QZTwenty = (() => {
 
     // 위 정보
     $('#tw-head').innerHTML = g
-      ? `<span class="tw-cat">분야 <b>${esc(g.category)}</b></span><span class="tw-left">질문 <b>${g.asked}</b> / 20</span>
+      ? `<span class="tw-cat">분야 <b>${esc(g.category)}</b></span><span class="tw-left">질문 <b>${g.asked}</b> / 20</span>${playing && g.asked >= 20 ? `<span class="tw-final">마지막 정답 기회 <b>${g.final_left}</b>번</span>` : ''}
          <span class="tw-bar"><i style="width:${Math.min(100, g.asked * 5)}%"></i></span>`
       : '<span class="ty-wait">새 문제를 누르면 AI가 단어 하나를 정해요. 예/아니요 질문으로 20번 안에 맞혀 보세요.</span>';
 
@@ -70,6 +70,10 @@ const QZTwenty = (() => {
 
     // 입력
     $('#tw-form').hidden = !playing;
+    // 질문 20번을 다 쓰면 정답 말하기만 (마지막 기회 3번)
+    const lastOnly = playing && g.asked >= 20;
+    $('#tw-form').querySelector('button[type=submit]').disabled = lastOnly;
+    $('#tw-input').placeholder = lastOnly ? '질문은 끝났어요. 정답을 써서 정답 말하기' : '예/아니요로 답할 수 있는 질문 (예: 먹을 수 있어?)';
     $('#tw-give').textContent = giveArmed ? (mode === 'coop' ? '정말 모두 포기할까요?' : '정말 포기할까요?') : '포기';
 
     // 끝
@@ -77,7 +81,7 @@ const QZTwenty = (() => {
     if (g && !playing) {
       const msg = g.status === 'won'
         ? (mode === 'coop' ? `${esc(g.solved_by)}님이 맞혔어요! 모두 성공` : `맞혔어요! 질문 ${g.asked}번 만에`)
-        : g.status === 'lost' ? '질문 20번을 다 썼어요' : `${mode === 'coop' ? `${esc(g.solved_by)}님이 ` : ''}포기했어요`;
+        : g.status === 'lost' ? '질문 20번과 마지막 정답 기회 3번을 다 썼어요' : `${mode === 'coop' ? `${esc(g.solved_by)}님이 ` : ''}포기했어요`;
       end.innerHTML = `<p class="tw-result ${g.status === 'won' ? 'won' : ''}">${msg}</p><p class="tw-answer">정답은 <b>${esc(g.answer)}</b></p>` + appealHtml(g, { yes: '예', no: '아니요', maybe: '애매해요' });
       end.hidden = false;
     } else end.hidden = true;
